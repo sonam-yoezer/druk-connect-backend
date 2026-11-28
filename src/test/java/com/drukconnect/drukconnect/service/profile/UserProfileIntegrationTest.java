@@ -164,6 +164,7 @@ class UserProfileIntegrationTest {
             .andExpect(jsonPath("$.lister.profileImageUrl").value(ownerPhoto.profileImageUrl()))
             .andExpect(jsonPath("$.vouches").doesNotExist())
             .andExpect(jsonPath("$.lister.vouches[0].profileImageUrl").value(buyerPhoto.profileImageUrl()))
+            .andExpect(jsonPath("$.reviews[0].reviewer").value(user.getFirstName()+" "+user.getLastName()))
             .andExpect(jsonPath("$.reviews[0].profileImageUrl").value(buyerPhoto.profileImageUrl()));
         mvc.perform(get("/api/v1/listings/search").param("q", listing.getListingTitle())).andExpect(status().isOk())
             .andExpect(jsonPath("$.listings[0].listerProfileImageUrl").value(ownerPhoto.profileImageUrl()));

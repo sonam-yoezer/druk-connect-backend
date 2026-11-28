@@ -26,6 +26,14 @@ public interface ListingRepository
     @Query("select l from Listing l where l.id = :id")
     Optional<Listing> findForReviewUpdate(@Param("id") UUID id);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"lister"})
+    @Override
+    Page<Listing> findAll(org.springframework.data.jpa.domain.Specification<Listing> specification, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"lister", "dietaryOptions"})
+    Optional<Listing> findDetailByIdAndStatus(UUID id, ListingStatus status);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"lister"})
     Page<Listing> findByStatus(
             ListingStatus status,
             Pageable pageable

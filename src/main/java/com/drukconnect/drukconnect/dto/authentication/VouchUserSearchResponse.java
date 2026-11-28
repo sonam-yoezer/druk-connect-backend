@@ -10,5 +10,6 @@ public record VouchUserSearchResponse(
         String lastName,
         String email,
         AccessTypeEnum accessType,
-        String profileImageUrl
+        String profileImageUrl,
+        boolean withdrawnBefore
 ) {}

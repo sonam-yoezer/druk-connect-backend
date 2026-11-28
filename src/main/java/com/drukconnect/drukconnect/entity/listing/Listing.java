@@ -80,6 +80,9 @@ public class Listing {
     private Set<String> dietaryOptions =
             new HashSet<>();
 
+    @Column(name = "coverage_suburb", length = 500)
+    private String coverageSuburb;
+
     @Column(name = "availability", nullable = false, length = 100)
     private String availability;
 

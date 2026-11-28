@@ -149,6 +149,11 @@ public class VouchService {
             );
         }
 
+        if (vouchRepository.hasWithdrawnVouch(target.getId(),requester.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "VOUCH_PREVIOUSLY_WITHDRAWN",
+                    "This Buyer previously withdrew their vouch. You cannot request another vouch from them.");
+        }
+
         /*
          * Already vouched.
          */
@@ -689,7 +694,8 @@ public class VouchService {
                                 user.getLastName(),
                                 user.getPublicEmail(),
                                 user.getAccessType(),
-                                user.getProfileImageUrl()
+                                user.getProfileImageUrl(),
+                                vouchRepository.hasWithdrawnVouch(user.getId(), requesterId)
                         )
                 )
                 .toList();

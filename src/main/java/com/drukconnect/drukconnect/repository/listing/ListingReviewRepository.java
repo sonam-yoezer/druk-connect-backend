@@ -18,11 +18,32 @@ import java.util.UUID;
 public interface ListingReviewRepository
         extends JpaRepository<ListingReview, UUID> {
 
+    interface RatingStats {
+        long getReviewCount();
+        Double getAverageRating();
+    }
+    interface ListingRatingStats extends RatingStats { UUID getListingId(); }
+
+    @Query("""
+        select count(r) as reviewCount, avg(r.rating) as averageRating
+        from ListingReview r where r.listing.id = :listingId and r.status = :status
+        """)
+    RatingStats getRatingStats(@Param("listingId") UUID listingId, @Param("status") ReviewStatus status);
+
+    @Query("""
+        select r.listing.id as listingId, count(r) as reviewCount, avg(r.rating) as averageRating
+        from ListingReview r where r.listing.id in :listingIds and r.status = :status
+        group by r.listing.id
+        """)
+    List<ListingRatingStats> getRatingStatsForListings(@Param("listingIds") Collection<UUID> listingIds,
+            @Param("status") ReviewStatus status);
+
     long countByListingIdAndStatus(
             UUID listingId,
             ReviewStatus status
     );
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"reviewer", "tags"})
     List<ListingReview>
     findByListingIdAndStatusOrderBySubmittedAtDesc(
             UUID listingId,

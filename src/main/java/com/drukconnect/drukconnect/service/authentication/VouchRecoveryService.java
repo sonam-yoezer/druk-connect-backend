@@ -157,7 +157,8 @@ public class VouchRecoveryService {
                                         user.getPublicEmail(),
                                         user.getAccessType()
                                                 .name(),
-                                        user.getProfileImageUrl()
+                                        user.getProfileImageUrl(),
+                                        vouchRepository.hasWithdrawnVouch(user.getId(), listerUserId)
                                 )
                 )
                 .toList();
@@ -235,6 +236,11 @@ public class VouchRecoveryService {
             );
         }
 
+
+        if (vouchRepository.hasWithdrawnVouch(target.getId(),requester.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "VOUCH_PREVIOUSLY_WITHDRAWN",
+                    "This Buyer previously withdrew their vouch. You cannot request another vouch from them.");
+        }
 
         /*
          * =====================================================

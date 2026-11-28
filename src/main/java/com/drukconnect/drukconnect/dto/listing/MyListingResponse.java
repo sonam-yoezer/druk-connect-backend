@@ -46,7 +46,9 @@ public record MyListingResponse(
 
         Instant createdAt,
 
-        Instant updatedAt
+        Instant updatedAt,
+
+        String coverageSuburb
 
 ) {
 }

@@ -8,6 +8,8 @@ import java.util.UUID;
 public interface ListingImageRepository
         extends JpaRepository<ListingImage, UUID> {
 
+    List<ListingImage> findByListingIdInOrderBySortOrderAscIdAsc(java.util.Collection<UUID> listingIds);
+
     List<ListingImage>
     findByListingIdOrderBySortOrderAsc(
             UUID listingId
