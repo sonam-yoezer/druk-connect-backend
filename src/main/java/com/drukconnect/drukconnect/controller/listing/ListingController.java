@@ -23,6 +23,8 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/listings")
 public class ListingController {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ListingController.class);
+
 
     private final ListingService listingService;
 
@@ -143,19 +145,20 @@ public class ListingController {
      * =========================================================
      */
     @GetMapping("/{listingId}")
-    public ListingDetailResponse getById(
+    public ResponseEntity<ListingDetailResponse> getById(
             @PathVariable
             UUID listingId,
 
             HttpServletRequest request
     ) {
 
-        return listingService.getById(
-                listingId,
-                RequestMetadata.from(
-                        request
-                )
-        );
+        long started = System.nanoTime();
+        ListingDetailResponse body = listingService.getById(listingId, RequestMetadata.from(request));
+        double durationMs = (System.nanoTime() - started) / 1_000_000.0;
+        if (durationMs >= 1000) log.warn("Slow listing detail listingId={} durationMs={}", listingId, Math.round(durationMs));
+        else log.debug("Listing detail listingId={} durationMs={}", listingId, Math.round(durationMs));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header("Server-Timing", String.format(java.util.Locale.ROOT, "app;dur=%.1f", durationMs)).body(body);
     }
 
     /*

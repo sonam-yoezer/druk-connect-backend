@@ -50,7 +50,9 @@ public record ListingDetailResponse(
 
         List<ListingReviewResponse> reviews,
 
-        Instant createdAt
+        Instant createdAt,
+
+        String coverageSuburb
 
 ) {
 }

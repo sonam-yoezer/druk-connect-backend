@@ -21,7 +21,13 @@ public record UpdateListingRequest(
 
         String availability,
 
-        @Size(max = 5) List<@NotNull UUID> retainedImageIds
+        @Size(max = 5) List<@NotNull UUID> retainedImageIds,
+
+        @Size(max = 500) String coverageSuburb
 
 ) {
+    public UpdateListingRequest(ListingPricingType pricingType, BigDecimal rateAmount,
+            String availability, List<UUID> retainedImageIds) {
+        this(pricingType, rateAmount, availability, retainedImageIds, null);
+    }
 }

@@ -219,7 +219,8 @@ public class VouchRequestEmailSender {
                                 font-size:13px;
                             ">
                                 You can also log in to Bhutanese Marketplace
-                                and respond from your account.
+                                and respond from your account:
+                                <a href="%s">Open your vouch requests</a>.
                             </p>
 
                             <p style="
@@ -240,7 +241,9 @@ public class VouchRequestEmailSender {
                                     requesterName,
                                     request.getMessage(),
                                     acceptLink,
-                                    declineLink
+                                    declineLink,
+                                    org.springframework.web.util.HtmlUtils.htmlEscape(
+                                            MarketplaceLinks.signInForVouches(properties.vouch().invitationUrl()))
                             );
 
             helper.setText(

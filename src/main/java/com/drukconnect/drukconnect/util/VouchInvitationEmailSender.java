@@ -49,6 +49,8 @@ public class VouchInvitationEmailSender {
                         + " has invited you to vouch for them on Bhutanese Marketplace.\n\n"
                         + "Create an account to vouch using the link below:\n\n"
                         + link
+                        + "\n\nAlready have an account? Sign in to Bhutanese Marketplace:\n"
+                        + MarketplaceLinks.signInForVouches(properties.vouch().invitationUrl())
                         + "\n\nThis invitation will expire automatically."
         );
 

@@ -53,7 +53,8 @@ public class ListerVouchService {
                 PageRequest.of(0, 20)).stream().map(user -> new Candidate(user.getId(), name(user),
                 user.getProfileImageUrl(), user.getLocation(), user.getPublicEmail(),
                 vouches.existsByVoucherUserIdAndVouchedUserIdAndStatus(user.getId(), listerId, VouchStatus.ACTIVE),
-                requests.existsByRequesterIdAndTargetIdAndStatus(listerId, user.getId(), VouchRequestStatus.PENDING))).toList();
+                requests.existsByRequesterIdAndTargetIdAndStatus(listerId, user.getId(), VouchRequestStatus.PENDING),
+                vouches.hasWithdrawnVouch(user.getId(), listerId))).toList();
     }
     private User requireLister(UUID id) {
         User user = users.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));

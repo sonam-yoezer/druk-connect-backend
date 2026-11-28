@@ -13,7 +13,7 @@ public final class ListerVouchResponses {
     public record Sent(UUID requestId, String memberName, String profileImageUrl,
             String status, Instant requestedAt, Instant respondedAt) {}
     public record Candidate(UUID userId, String name, String profileImageUrl, String location,
-            String email, boolean alreadyVouched, boolean requestPending) {}
+            String email, boolean alreadyVouched, boolean requestPending, boolean withdrawnBefore) {}
     public record Results<T>(List<T> items, int currentPage, int totalPages, long totalElements,
             boolean hasNext, boolean hasPrevious) {
         public static <T> Results<T> from(Page<T> page) {

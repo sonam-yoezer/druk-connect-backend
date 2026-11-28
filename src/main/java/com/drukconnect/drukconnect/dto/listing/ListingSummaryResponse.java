@@ -41,6 +41,8 @@ public record ListingSummaryResponse(
         int averageRatingStar,
 
         String listerName,
-        String listerProfileImageUrl
+        String listerProfileImageUrl,
+
+        String coverageSuburb
 ) {
 }

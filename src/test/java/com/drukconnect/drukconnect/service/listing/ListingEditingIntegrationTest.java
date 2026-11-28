@@ -59,6 +59,29 @@ class ListingEditingIntegrationTest {
         assertEquals("MONDAY,WEDNESDAY,SUNDAY", listing.availability());
         assertEquals(listing.availability(), listings.findById(listing.id()).orElseThrow().getAvailability());
     }
+    @Test void coverageSuburbIsFreeTextAndCanBeCreatedUpdatedAndCleared() throws Exception {
+        var listing = service.create(lister.getId(),new CreateListingRequest("Coverage test","Catering","Parramatta","NSW","2150",
+            "Description","Cooking",Set.of(),"MONDAY",ListingPricingType.FREE,null,"  QLD, Sydney & nearby suburbs  "),List.of(file("coverage.png")),null);
+        assertEquals("QLD, Sydney & nearby suburbs",listing.coverageSuburb());
+        mvc.perform(get("/api/v1/listings/"+listing.id())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.suburb").value("Parramatta")).andExpect(jsonPath("$.state").value("NSW"))
+            .andExpect(jsonPath("$.postcode").value("2150"))
+            .andExpect(jsonPath("$.coverageSuburb").value("QLD, Sydney & nearby suburbs"));
+        mvc.perform(patch("/api/v1/listings/"+listing.id()).contentType("application/json")
+            .content("{\"coverageSuburb\":\"  Melbourne, VIC  \"}").with(jwt().jwt(j->j.subject(lister.getId().toString()))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.coverageSuburb").value("Melbourne, VIC"));
+        assertEquals("Melbourne, VIC",listings.findById(listing.id()).orElseThrow().getCoverageSuburb());
+        var cleared = service.updateListing(lister.getId(),listing.id(),new UpdateListingRequest(null,null,null,null,"  "),null);
+        assertNull(cleared.coverageSuburb());
+    }
+    @Test void coverageValidationDoesNotOverwriteOtherListingFields() throws Exception {
+        var listing=create("MONDAY");
+        mvc.perform(patch("/api/v1/listings/"+listing.id()).contentType("application/json")
+            .content("{\"coverageSuburb\":\""+"x".repeat(501)+"\"}").with(jwt().jwt(j->j.subject(lister.getId().toString()))))
+            .andExpect(status().isBadRequest());
+        assertNull(listings.findById(listing.id()).orElseThrow().getCoverageSuburb());
+        assertEquals("MONDAY",listings.findById(listing.id()).orElseThrow().getAvailability());
+    }
     @Test void pricingCanSwitchPaidToFreeAndKeepImages() {
         var listing = create("MONDAY");
         var paid = service.updateListing(lister.getId(),listing.id(),new UpdateListingRequest(ListingPricingType.PAID,new BigDecimal("25.50"),"WEDNESDAY,SUNDAY",null),null);

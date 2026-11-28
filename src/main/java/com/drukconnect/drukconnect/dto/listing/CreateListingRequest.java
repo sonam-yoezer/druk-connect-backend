@@ -45,7 +45,15 @@ public record CreateListingRequest(
         ListingPricingType pricingType,
 
         @DecimalMin("0.01")
-        BigDecimal rateAmount
+        BigDecimal rateAmount,
+
+        @Size(max = 500) String coverageSuburb
 
 ) {
+    public CreateListingRequest(String listingTitle, String listingCategory, String suburb, String state,
+            String postcode, String description, String serviceType, Set<String> dietaryOptions,
+            String availability, ListingPricingType pricingType, BigDecimal rateAmount) {
+        this(listingTitle, listingCategory, suburb, state, postcode, description, serviceType,
+                dietaryOptions, availability, pricingType, rateAmount, null);
+    }
 }

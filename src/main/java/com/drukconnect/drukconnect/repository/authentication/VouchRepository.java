@@ -15,6 +15,14 @@ public interface VouchRepository extends JpaRepository<Vouch, UUID> {
     org.springframework.data.domain.Page<Vouch> findByVouchedUserIdAndStatus(
             UUID userId, VouchStatus status, org.springframework.data.domain.Pageable pageable);
 
+    @Query("""
+        select count(v) > 0 from Vouch v
+        where v.voucherUser.id = :buyerId and v.vouchedUser.id = :listerId
+          and (v.status = 'WITHDRAWN' or exists (
+              select w.id from VouchWithdrawalRequest w where w.vouch = v and w.status = 'APPROVED'))
+        """)
+    boolean hasWithdrawnVouch(@Param("buyerId") UUID buyerId, @Param("listerId") UUID listerId);
+
     boolean existsByVoucherUserIdAndVouchedUserIdAndStatus(UUID voucherId, UUID vouchedId, VouchStatus status);
 
     @Query("""
@@ -27,6 +35,7 @@ public interface VouchRepository extends JpaRepository<Vouch, UUID> {
             @Param("userId") UUID userId
     );
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"voucherUser"})
     List<Vouch> findByVouchedUserIdAndStatusOrderByVouchedAtDesc(
             UUID vouchedUserId,
             VouchStatus status

@@ -9,6 +9,7 @@ public record RecoveryBuyerResponse(
         String lastName,
         String email,
         String accessType,
-        String profileImageUrl
+        String profileImageUrl,
+        boolean withdrawnBefore
 ) {
 }

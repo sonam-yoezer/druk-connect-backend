@@ -31,6 +31,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 })
 @Transactional
 class ListerVouchIntegrationTest {
+    @Autowired com.drukconnect.drukconnect.service.authentication.VouchRecoveryService recovery;
     @Autowired UserRepository users;
     @Autowired com.drukconnect.drukconnect.service.authentication.BuyerOfferedVouchService offered;
     @Autowired VouchWithdrawalRequestRepository withdrawals;
@@ -202,6 +203,22 @@ class ListerVouchIntegrationTest {
             .with(jwt().jwt(j -> j.subject(lister.getId().toString())))).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/buyer/vouches/listers/"+buyer.getId())
             .with(jwt().jwt(j -> j.subject(buyer.getId().toString())))).andExpect(status().isBadRequest());
+    }
+    @Test void listerCannotRequestPreviousWithdrawersEvenThroughRecovery() throws Exception {
+        var old=vouch(lister,buyer,VouchStatus.WITHDRAWN);
+        var withdrawal=new VouchWithdrawalRequest(); withdrawal.setVouch(old); withdrawal.setRequestedBy(buyer);
+        withdrawal.setReason("No longer vouching"); withdrawal.setStatus(VouchWithdrawalStatus.APPROVED); withdrawals.saveAndFlush(withdrawal);
+        mvc.perform(post("/api/v1/lister/vouches/requests").contentType("application/json")
+            .content("{\"targetUserId\":\""+buyer.getId()+"\",\"message\":\"Please vouch again\"}")
+            .with(jwt().jwt(j->j.subject(lister.getId().toString())))).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("VOUCH_PREVIOUSLY_WITHDRAWN"));
+        mvc.perform(get("/api/v1/lister/vouches/members/search").param("query",buyer.getFirstName())
+            .with(jwt().jwt(j->j.subject(lister.getId().toString())))).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].withdrawnBefore").value(true));
+        var failure=assertThrows(com.drukconnect.drukconnect.common.ApiException.class,()->recovery.requestVouch(
+            lister.getId(),new com.drukconnect.drukconnect.dto.vouchrecovery.CreateRecoveryVouchRequest(buyer.getId(),"Ask again"),null));
+        assertEquals("VOUCH_PREVIOUSLY_WITHDRAWN",failure.getCode());
+        assertFalse(requests.existsByRequesterIdAndTargetIdAndStatus(lister.getId(),buyer.getId(),VouchRequestStatus.PENDING));
     }
     private User user(AccessTypeEnum type) {
         User user = new User(); user.setFirstName("Member"+UUID.randomUUID()); user.setLastName("Test");

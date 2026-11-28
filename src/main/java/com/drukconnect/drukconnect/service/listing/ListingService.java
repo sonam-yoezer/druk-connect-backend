@@ -232,6 +232,8 @@ public class ListingService {
         );
 
 
+        listing.setCoverageSuburb(normalizeCoverage(request.coverageSuburb()));
+
         listing.setSuburb(
                 request.suburb()
                         .trim()
@@ -463,14 +465,7 @@ public class ListingService {
                                 pageable
                         );
 
-        List<ListingSummaryResponse> listings =
-                result
-                        .getContent()
-                        .stream()
-                        .map(
-                                this::buildSummary
-                        )
-                        .toList();
+        List<ListingSummaryResponse> listings = buildSummaries(result.getContent());
 
         return new PagedListingResponse(
                 listings,
@@ -516,7 +511,7 @@ public class ListingService {
 
         Listing listing =
                 listingRepository
-                        .findByIdAndStatus(
+                        .findDetailByIdAndStatus(
                                 listingId,
                                 ListingStatus.ACTIVE
                         )
@@ -528,37 +523,16 @@ public class ListingService {
                                 )
                         );
 
-        /*
-         * Public view audit.
-         *
-         * This can later be disabled if traffic gets high.
-         */
-        auditService.log(
-                "LISTING_VIEWED",
-                null,
-                null,
-                listing.getLister()
-                        .getId(),
-                null,
-                meta,
-                "{\"listingId\":\""
-                        + listingId
-                        + "\"}"
-        );
-
+        // The atomic counter above records views. Public reads no longer open a
+        // second database transaction just to insert an audit row.
         return buildDetail(
                 listing
         );
     }
 
     private ListingSummaryResponse buildSummary(
-            Listing listing
+            Listing listing, RatingSummary rating, List<ListingImageResponse> images
     ) {
-
-        RatingSummary rating =
-                ratingSummary(
-                        listing.getId()
-                );
 
         return new ListingSummaryResponse(
 
@@ -586,9 +560,7 @@ public class ListingService {
 
                 listing.getViews(),
 
-                imageResponses(
-                        listing.getId()
-                ),
+                images,
 
                 rating.totalReviews(),
 
@@ -599,18 +571,14 @@ public class ListingService {
                 fullName(
                         listing.getLister()
                 ),
-                       listing.getLister().getProfileImageUrl()
+                       listing.getLister().getProfileImageUrl(),
+                       listing.getCoverageSuburb()
                );
     }
 
     private ListingDetailResponse buildDetail(
             Listing listing
     ) {
-
-        RatingSummary rating =
-                ratingSummary(
-                        listing.getId()
-                );
 
         /*
          * =========================================================
@@ -650,6 +618,11 @@ public class ListingService {
                                         )
                         )
                         .toList();
+
+        // Approved reviews are already loaded for the response; reuse them for
+        // the rating rather than issuing separate COUNT and AVG queries.
+        RatingSummary rating = ratingSummary(reviews.size(), reviews.stream()
+                .mapToInt(ListingReviewResponse::rating).average().orElse(0));
 
         /*
          * =========================================================
@@ -784,54 +757,43 @@ public class ListingService {
 
                 reviews,
 
-                listing.getCreatedAt()
+                listing.getCreatedAt(),
+                listing.getCoverageSuburb()
         );
     }
 
-    private List<ListingImageResponse> imageResponses(
-            UUID listingId
-    ) {
-
-        return imageRepository
-                .findByListingIdOrderBySortOrderAsc(
-                        listingId
-                )
-                .stream()
-                .map(
-                        image ->
-                                new ListingImageResponse(
-
-                                        image.getId(),
-
-                                        "/api/v1/listings/images/"
-                                                + image.getId(),
-
-                                        image.getSortOrder()
-                                )
-                )
-                .toList();
+    private ListingImageResponse imageResponse(ListingImage image) {
+        return new ListingImageResponse(image.getId(), "/api/v1/listings/images/" + image.getId(), image.getSortOrder());
     }
 
-    private RatingSummary ratingSummary(
-            UUID listingId
-    ) {
+    private List<ListingImageResponse> imageResponses(UUID listingId) {
+        return imageRepository.findByListingIdOrderBySortOrderAsc(listingId).stream().map(this::imageResponse).toList();
+    }
 
-        long total =
-                reviewRepository
-                        .countByListingIdAndStatus(
-                                listingId,
-                                ReviewStatus.APPROVED
-                        );
+    private List<ListingSummaryResponse> buildSummaries(List<Listing> page) {
+        if (page.isEmpty()) return List.of();
+        List<UUID> ids = page.stream().map(Listing::getId).toList();
+        Map<UUID, RatingSummary> ratings = new HashMap<>();
+        for (var stats : reviewRepository.getRatingStatsForListings(ids, ReviewStatus.APPROVED)) {
+            ratings.put(stats.getListingId(), ratingSummary(stats.getReviewCount(), stats.getAverageRating()));
+        }
+        Map<UUID, List<ListingImageResponse>> images = new HashMap<>();
+        for (var image : imageRepository.findByListingIdInOrderBySortOrderAscIdAsc(ids)) {
+            images.computeIfAbsent(image.getListing().getId(), ignored -> new ArrayList<>()).add(imageResponse(image));
+        }
+        RatingSummary emptyRating = ratingSummary(0, null);
+        return page.stream().map(listing -> buildSummary(listing,
+                ratings.getOrDefault(listing.getId(), emptyRating), images.getOrDefault(listing.getId(), List.of()))).toList();
+    }
 
-        Double average =
-                reviewRepository
-                        .getAverageRating(
-                                listingId,
-                                ReviewStatus.APPROVED
-                        );
+    private RatingSummary ratingSummary(UUID listingId) {
+        var stats = reviewRepository.getRatingStats(listingId, ReviewStatus.APPROVED);
+        return ratingSummary(stats.getReviewCount(), stats.getAverageRating());
+    }
 
+    private RatingSummary ratingSummary(long total, Double average) {
         if (
-                average == null
+                average == null || total == 0
         ) {
 
             return new RatingSummary(
@@ -1065,7 +1027,8 @@ public class ListingService {
 
                 listing.getCreatedAt(),
 
-                listing.getUpdatedAt()
+                listing.getUpdatedAt(),
+                listing.getCoverageSuburb()
         );
     }
 
@@ -1111,6 +1074,7 @@ public class ListingService {
                         request.rateAmount() == null
                         &&
                         request.availability() == null
+                        && request.coverageSuburb() == null
                         && request.retainedImageIds() == null
                         && (images == null || images.isEmpty())
         ) {
@@ -1118,7 +1082,7 @@ public class ListingService {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     "NO_CHANGES_PROVIDED",
-                    "Provide pricing, availability or images to update"
+                    "Provide pricing, availability, coverage suburb or images to update"
             );
         }
 
@@ -1141,6 +1105,10 @@ public class ListingService {
          * PRICING
          * =========================================================
          */
+
+        if (request.coverageSuburb() != null) {
+            listing.setCoverageSuburb(normalizeCoverage(request.coverageSuburb()));
+        }
 
         ListingPricingType targetPricingType =
                 request.pricingType() != null
@@ -1499,14 +1467,7 @@ public class ListingService {
          * =========================================================
          */
 
-        List<ListingSummaryResponse> listings =
-                result
-                        .getContent()
-                        .stream()
-                        .map(
-                                this::buildSummary
-                        )
-                        .toList();
+        List<ListingSummaryResponse> listings = buildSummaries(result.getContent());
 
 
         return new PagedListingResponse(
@@ -1542,4 +1503,12 @@ public class ListingService {
 
         return value.trim();
     }
+    private String normalizeCoverage(String value) {
+        if (value == null || value.isBlank()) return null;
+        String trimmed = value.trim();
+        if (trimmed.length() > 500) throw new ApiException(HttpStatus.BAD_REQUEST,
+                "INVALID_COVERAGE_SUBURB", "Coverage suburb must not exceed 500 characters");
+        return trimmed;
+    }
+
 }
