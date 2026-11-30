@@ -12,6 +12,7 @@ import java.util.UUID;
 
 public interface VouchWithdrawalRequestRepository
         extends JpaRepository<VouchWithdrawalRequest, UUID> {
+    long countByVouchVouchedUserIdAndStatus(UUID id, VouchWithdrawalStatus status);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"requestedBy", "vouch", "vouch.vouchedUser"})
     Page<VouchWithdrawalRequest> findAllByStatus(VouchWithdrawalStatus status, Pageable pageable);
@@ -47,6 +48,7 @@ public interface VouchWithdrawalRequestRepository
             VouchWithdrawalStatus status
     );
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<VouchWithdrawalRequest>
     findByIdAndStatus(
             UUID id,

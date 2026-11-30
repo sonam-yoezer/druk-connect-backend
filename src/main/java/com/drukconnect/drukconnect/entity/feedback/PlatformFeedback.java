@@ -47,6 +47,7 @@ import java.util.UUID;
         }
 )
 public class PlatformFeedback {
+    @Column(name="status_reason",length=2000) private String statusReason;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

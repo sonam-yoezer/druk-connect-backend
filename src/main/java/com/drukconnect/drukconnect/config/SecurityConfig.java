@@ -310,6 +310,8 @@ public class SecurityConfig {
                          * =====================================
                          */
                         "/api/v1/auth/signup",
+                        "/api/v1/public/vouch-appeal",
+                        "/api/v1/public/visits",
                         "/api/v1/auth/forgot-password",
                         "/api/v1/auth/reset-password",
                         "/api/v1/auth/verify-otp",

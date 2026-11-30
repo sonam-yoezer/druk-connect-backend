@@ -217,6 +217,7 @@ public class VouchWithdrawalEmailSender {
                                 : ""
                 );
 
+        listerHtml += "<p><strong>Admin reason:</strong> " + escapeHtml(withdrawal.getAdminReason()) + "</p>";
         send(
                 lister.getEmail(),
                 "A vouch has been withdrawn",

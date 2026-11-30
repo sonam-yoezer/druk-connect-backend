@@ -104,7 +104,7 @@ public class DashboardMetricsRepository {
         return count("select count(r) from ListerScamReport r where r.status = :status", Map.of("status", ScamReportStatus.PENDING));
     }
     public long pendingAppeals() {
-        return count("select count(a) from ListerScamAppeal a where a.status = :status", Map.of("status", ScamAppealStatus.PENDING));
+        return count("select count(a) from ListerScamAppeal a where a.status = :status", Map.of("status", ScamAppealStatus.PENDING)) + count("select count(a) from VouchAppeal a where a.status = :status", Map.of("status", "PENDING"));
     }
     public long unresolvedFeedback() {
         return count("select count(f) from PlatformFeedback f where f.status <> :status", Map.of("status", FeedbackStatus.RESOLVED));

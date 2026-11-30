@@ -66,6 +66,8 @@ import java.util.UUID;
 
 @Service
 public class PlatformFeedbackService {
+ @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.repository.authentication.UserRoleRepository adminRoles;
+    @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     private static final Logger log =
             LoggerFactory.getLogger(
@@ -899,6 +901,12 @@ public class PlatformFeedbackService {
          * UPDATE STATUS
          * =====================================================
          */
+        if (adminRoles.findRoleCodesByUserId(adminUserId).stream().noneMatch("ADMIN"::equalsIgnoreCase)) throw new ApiException(HttpStatus.FORBIDDEN,"ADMIN_REQUIRED","Admin required");
+        if(request.reason()==null||request.reason().isBlank()||request.reason().length()>2000) throw new ApiException(HttpStatus.BAD_REQUEST,"REASON_REQUIRED","Enter a reason of up to 2000 characters");
+        var history=new com.drukconnect.drukconnect.entity.feedback.FeedbackStatusHistory();
+        history.setFeedback(feedback); history.setPreviousStatus(feedback.getStatus().name()); history.setStatus(request.status().name());
+        history.setReason(request.reason().trim()); history.setAdminUserId(adminUserId); entityManager.persist(history);
+        feedback.setStatusReason(request.reason().trim());
         feedback.setStatus(
                 request.status()
         );
@@ -1916,6 +1924,7 @@ public class PlatformFeedbackService {
 
                 feedback.getUpdatedAt(),
 
+                feedback.getStatusReason(),
                 feedback.getResolvedAt()
         );
     }
