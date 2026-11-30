@@ -369,6 +369,7 @@ public class PlatformFeedbackEmailNotificationSender
                         );
 
 
+        html = html.replace("</body>", "<p><strong>Reason:</strong> " + safe(feedback.getStatusReason()) + "</p></body>");
         sendHtml(
                 user.getEmail(),
                 subject,
@@ -461,6 +462,7 @@ public class PlatformFeedbackEmailNotificationSender
                         );
 
 
+        html = html.replace("</body>", "<p><strong>Reason:</strong> " + safe(feedback.getStatusReason()) + "</p></body>");
         sendHtml(
                 admin.getEmail(),
                 subject,

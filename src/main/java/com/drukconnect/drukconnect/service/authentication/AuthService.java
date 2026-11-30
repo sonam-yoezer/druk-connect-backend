@@ -25,6 +25,7 @@ import java.util.UUID;
 
 @Service
 public class AuthService {
+    @Autowired private com.drukconnect.drukconnect.service.moderation.VouchAppealService vouchAppeals;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
@@ -830,6 +831,7 @@ public class AuthService {
                         == AccessTypeEnum.LISTER
         ) {
 
+            boolean appealRequired = vouchAppeals.isRequired(user.getId());
             long activeVouchCount =
                     vouchRepository
                             .countActiveVouchesByUserId(
@@ -843,13 +845,12 @@ public class AuthService {
              * ---------------------------------------------------------
              */
             if (
-                    activeVouchCount
+                    appealRequired || activeVouchCount
                             < requiredVouches
             ) {
 
                 long vouchesNeeded =
-                        requiredVouches
-                                - activeVouchCount;
+                        Math.max(0, requiredVouches - activeVouchCount);
 
 
                 /*
@@ -943,7 +944,7 @@ public class AuthService {
 
                         userSummary,
 
-                        "Your account requires "
+                        appealRequired ? "Your account requires an approved vouch appeal after two or more approved withdrawals, even if you still have enough active vouches. Submit your appeal to restore full access." : "Your account requires "
                                 + vouchesNeeded
                                 + " more active vouch"
                                 + (
@@ -1106,6 +1107,13 @@ public class AuthService {
         User user = session.getUser();
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_NOT_ACTIVE", "Account is not active");
+        }
+
+        if (user.getAccessType() == AccessTypeEnum.LISTER && vouchAppeals.isRequired(user.getId())) {
+            session.setRevokedAt(now);
+            session.setRevocationReason("VOUCH_APPEAL_REQUIRED");
+            sessionRepository.saveAndFlush(session);
+            throw new ApiException(HttpStatus.FORBIDDEN, "VOUCH_APPEAL_REQUIRED", "An approved vouch appeal is required. Sign in to submit your appeal.");
         }
 
         revokeCurrentAccessIfNeeded(session, "REFRESH_ROTATION");

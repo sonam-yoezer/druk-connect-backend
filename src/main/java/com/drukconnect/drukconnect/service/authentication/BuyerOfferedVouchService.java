@@ -15,6 +15,7 @@ import java.util.UUID;
 
 @Service
 public class BuyerOfferedVouchService {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.moderation.VouchAppealService vouchAppeals;
     private final UserRepository users;
     private final VouchRepository vouches;
     private final VouchRequestRepository requests;
@@ -43,6 +44,7 @@ public class BuyerOfferedVouchService {
     public Result give(UUID buyerId, UUID listerId, RequestMetadata meta) {
         User buyer = buyer(buyerId, true);
         if (buyerId.equals(listerId)) throw new ApiException(HttpStatus.BAD_REQUEST,"SELF_VOUCH_NOT_ALLOWED","You cannot vouch for yourself");
+        vouchAppeals.assertCanReceive(listerId);
         User lister = users.findById(listerId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,"LISTER_NOT_FOUND","Lister not found"));
         if (lister.getStatus() != UserStatus.ACTIVE || lister.getAccessType() != AccessTypeEnum.LISTER)
             throw new ApiException(HttpStatus.FORBIDDEN,"ACTIVE_LISTER_REQUIRED","You can only vouch for an active Lister");

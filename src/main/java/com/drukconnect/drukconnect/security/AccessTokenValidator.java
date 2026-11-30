@@ -14,6 +14,7 @@ import java.util.UUID;
 
 @Component
 public class AccessTokenValidator implements OAuth2TokenValidator<Jwt> {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.moderation.VouchAppealService vouchAppeals;
     private final AuthSessionRepository sessionRepository;
     private final RevokedAccessTokenRepository revokedRepository;
 
@@ -38,6 +39,8 @@ public class AccessTokenValidator implements OAuth2TokenValidator<Jwt> {
             if (!session.getUser().getId().toString().equals(jwt.getSubject())) return fail("Session/user mismatch");
             if (session.getUser().getStatus() != UserStatus.ACTIVE) return fail("Account is not active");
 
+            if (session.getUser().getAccessType() == com.drukconnect.drukconnect.enums.authentication.AccessTypeEnum.LISTER
+                    && vouchAppeals.isRequired(session.getUser().getId())) return fail("A vouch appeal must be approved before full access is restored");
             return OAuth2TokenValidatorResult.success();
         } catch (Exception ex) {
             return fail("Invalid access token");

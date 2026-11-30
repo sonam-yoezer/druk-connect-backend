@@ -46,6 +46,7 @@ import java.util.UUID;
 
 @Service
 public class VouchRecoveryService {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.moderation.VouchAppealService vouchAppeals;
 
     private static final long REQUIRED_VOUCH_COUNT = 2L;
 
@@ -187,6 +188,7 @@ public class VouchRecoveryService {
             RequestMetadata meta
     ) {
 
+        vouchAppeals.assertCanReceive(listerUserId);
         User requester =
                 requireRecoveryLister(
                         listerUserId
@@ -477,6 +479,7 @@ public class VouchRecoveryService {
             RequestMetadata meta
     ) {
 
+        vouchAppeals.assertCanReceive(listerUserId);
         User requester =
                 requireRecoveryLister(
                         listerUserId
@@ -733,7 +736,7 @@ public class VouchRecoveryService {
          */
         if (
                 activeVouchCount
-                        >= REQUIRED_VOUCH_COUNT
+                        >= REQUIRED_VOUCH_COUNT && !vouchAppeals.isRequired(userId)
         ) {
 
             throw new ApiException(
@@ -963,8 +966,8 @@ public class VouchRecoveryService {
                 );
 
 
-        boolean requirementMet =
-                activeVouches >= REQUIRED_VOUCH_COUNT;
+        boolean appealRequired = vouchAppeals.isRequired(listerUserId);
+        boolean requirementMet = activeVouches >= REQUIRED_VOUCH_COUNT && !appealRequired;
 
 
         return new VouchCountResponse(
@@ -972,7 +975,8 @@ public class VouchRecoveryService {
                 activeVouches,
                 REQUIRED_VOUCH_COUNT,
                 remainingVouches,
-                requirementMet
+                requirementMet,
+                appealRequired
         );
     }
 }

@@ -31,6 +31,7 @@ import java.util.UUID;
 
 @Service
 public class VouchService {
+    @Autowired private com.drukconnect.drukconnect.service.moderation.VouchAppealService vouchAppeals;
 
     private final VouchRequestRepository requestRepository;
     private final VouchRepository vouchRepository;
@@ -112,6 +113,7 @@ public class VouchService {
             );
         }
 
+        vouchAppeals.assertCanReceive(requesterId);
         User requester =
                 activeUser(
                         requesterId
@@ -417,6 +419,7 @@ public class VouchService {
                 )
         ) {
 
+            vouchAppeals.assertCanReceiveLocked(entity.getRequester().getId());
             UUID buyerUserId =
                     entity.getTarget()
                             .getId();
@@ -712,6 +715,7 @@ public class VouchService {
             RequestMetadata meta
     ) {
 
+        vouchAppeals.assertCanReceive(requesterId);
         User requester =
                 userRepository
                         .findById(
@@ -1099,6 +1103,8 @@ public class VouchService {
          */
         User lister =
                 invitation.getRequesterUser();
+        if (lister != null) vouchAppeals.assertCanReceiveLocked(lister.getId());
+
 
         if (
                 lister == null
@@ -1712,15 +1718,16 @@ public class VouchService {
                         requiredVouches - activeVouches
                 );
 
-        boolean requirementMet =
-                activeVouches >= requiredVouches;
+        boolean appealRequired = vouchAppeals.isRequired(userId);
+        boolean requirementMet = activeVouches >= requiredVouches && !appealRequired;
 
         return new VouchCountResponse(
                 user.getId(),
                 activeVouches,
                 requiredVouches,
                 remainingVouches,
-                requirementMet
+                requirementMet,
+                appealRequired
         );
     }
 
@@ -2164,6 +2171,7 @@ public class VouchService {
         User lister =
                 vouch.getVouchedUser();
 
+        userRepository.findForProfileUpdate(lister.getId()).orElseThrow();
         Instant now =
                 Instant.now();
 
@@ -2232,6 +2240,7 @@ public class VouchService {
                             );
 
 
+            vouchAppeals.withdrawalApproved(lister);
             long remainingActiveVouches =
                     vouchRepository
                             .countActiveVouchesByUserId(

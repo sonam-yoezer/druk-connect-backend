@@ -41,6 +41,7 @@ public record AdminFeedbackItemResponse(
 
         Instant updatedAt,
 
+        String statusReason,
         Instant resolvedAt
 
 ) {
