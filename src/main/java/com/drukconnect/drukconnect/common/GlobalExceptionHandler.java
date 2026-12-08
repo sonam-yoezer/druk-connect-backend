@@ -56,7 +56,7 @@ public class GlobalExceptionHandler {
                                 ex.getCode(),
                                 ex.getMessage(),
                                 request.getRequestURI(),
-                                null
+                                ex.getDetails()
                         )
                 );
     }

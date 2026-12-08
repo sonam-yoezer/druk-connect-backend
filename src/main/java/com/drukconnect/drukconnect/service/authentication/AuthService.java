@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -734,7 +735,19 @@ public class AuthService {
 
                     "EMAIL_NOT_VERIFIED",
 
-                    "Verify your email address before logging in"
+                    "Verify your email address before logging in",
+
+                    /*
+                     * The password was correct, so it is safe to say which
+                     * account this is. The client needs the id to send a new
+                     * code (resend-otp) and check it (verify-otp).
+                     */
+                    Map.of(
+                            "userId",
+                            user.getId(),
+                            "email",
+                            user.getEmail()
+                    )
             );
         }
 
@@ -1167,9 +1180,13 @@ public class AuthService {
     }
 
     private ApiException loginBlocked(User user, String identifier, RequestMetadata meta, String reason, String message) {
+        return loginBlocked(user, identifier, meta, reason, message, null);
+    }
+
+    private ApiException loginBlocked(User user, String identifier, RequestMetadata meta, String reason, String message, Object details) {
         auditService.log("LOGIN_BLOCKED", user.getId(), null, null,
                 IdentityNormalizer.maskIdentifier(identifier), meta, "{\"reason\":\"" + reason + "\"}");
-        return new ApiException(HttpStatus.FORBIDDEN, reason, message);
+        return new ApiException(HttpStatus.FORBIDDEN, reason, message, details);
     }
 
     private TokenResponse createSessionAndTokens(User user, List<String> roles, RequestMetadata meta) {
