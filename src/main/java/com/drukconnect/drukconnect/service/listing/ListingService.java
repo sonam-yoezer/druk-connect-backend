@@ -770,6 +770,13 @@ public class ListingService {
         return imageRepository.findByListingIdOrderBySortOrderAsc(listingId).stream().map(this::imageResponse).toList();
     }
 
+    /** A page of listings in the same card shape search returns. Used by favourites. */
+    @Transactional(readOnly = true)
+    public PagedListingResponse toPagedResponse(Page<Listing> result) {
+        return new PagedListingResponse(buildSummaries(result.getContent()), result.getNumber() + 1, result.getSize(),
+                result.getTotalElements(), result.getTotalPages(), result.hasNext(), result.hasPrevious());
+    }
+
     private List<ListingSummaryResponse> buildSummaries(List<Listing> page) {
         if (page.isEmpty()) return List.of();
         List<UUID> ids = page.stream().map(Listing::getId).toList();
