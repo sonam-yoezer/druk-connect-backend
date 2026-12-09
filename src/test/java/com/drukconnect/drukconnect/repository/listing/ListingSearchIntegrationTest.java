@@ -167,4 +167,25 @@ class ListingSearchIntegrationTest {
         assertDoesNotThrow(() -> users.searchActiveBuyers(AccessTypeEnum.LISTER, UserStatus.ACTIVE,
                 null, PageRequest.of(0, 10)));
     }
+
+    @Test
+    void sortOrdersFreeCheapestDearestAndMostViewed() {
+        older.setPricingType(ListingPricingType.PAID); older.setRateAmount(new java.math.BigDecimal("80.00"));
+        older.setViews(5L); listings.saveAndFlush(older);
+        newer.setViews(50L); listings.saveAndFlush(newer); // FREE, no amount
+        Listing cheap = listing(ListingStatus.ACTIVE, Instant.now().minusSeconds(20));
+        cheap.setPricingType(ListingPricingType.PAID); cheap.setRateAmount(new java.math.BigDecimal("20.00"));
+        cheap.setViews(1L); listings.saveAndFlush(cheap);
+
+        assertEquals(List.of(newer.getId(), cheap.getId(), older.getId()), ids("price_low"));
+        assertEquals(List.of(older.getId(), cheap.getId(), newer.getId()), ids("price_high"));
+        assertEquals(List.of(newer.getId(), older.getId(), cheap.getId()), ids("popular"));
+        assertEquals(List.of(newer.getId(), cheap.getId(), older.getId()), ids("newest"));
+        assertEquals(ids("newest"), ids("not-a-sort"));
+    }
+
+    private List<UUID> ids(String sort) {
+        return service.searchListings(marker + "Category", null, null, null, null, sort, 1, 10)
+                .listings().stream().map(listing -> listing.id()).toList();
+    }
 }

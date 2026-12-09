@@ -360,6 +360,11 @@ public class ListingController {
             String query,
 
             @RequestParam(
+                    required = false
+            )
+            String sort,
+
+            @RequestParam(
                     defaultValue = "1"
             )
             int page,
@@ -382,6 +387,8 @@ public class ListingController {
                         postcode,
 
                         query,
+
+                        sort,
 
                         page,
 

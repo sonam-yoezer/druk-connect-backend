@@ -1343,19 +1343,37 @@ public class ListingService {
 
     @Transactional(readOnly = true)
     public PagedListingResponse searchListings(
+            String category, String suburb, String state, String postcode, String query, int page, int size
+    ) {
+        return searchListings(category, suburb, state, postcode, query, null, page, size);
+    }
 
+    /**
+     * Search orders: "newest" (default), "price_low" (free first, then cheapest), "price_high"
+     * (dearest first, free last) and "popular" (most viewed). Unknown values fall back to newest.
+     * Ties fall back to newest, then id, so paging never repeats or skips a listing.
+     */
+    static Sort searchSort(String sort) {
+        Sort newest = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+        if (sort == null) return newest;
+        return switch (sort.trim().toLowerCase(Locale.ROOT)) {
+            // pricing_type is stored as text and FREE sorts before PAID, so free listings
+            // (which have no amount) come first going up and last going down.
+            case "price_low" -> Sort.by(Sort.Order.asc("pricingType"), Sort.Order.asc("rateAmount")).and(newest);
+            case "price_high" -> Sort.by(Sort.Order.desc("pricingType"), Sort.Order.desc("rateAmount")).and(newest);
+            case "popular" -> Sort.by(Sort.Order.desc("views")).and(newest);
+            default -> newest;
+        };
+    }
+
+    public PagedListingResponse searchListings(
             String category,
-
             String suburb,
-
             String state,
-
             String postcode,
-
             String query,
-
+            String sort,
             int page,
-
             int size
     ) {
 
@@ -1431,15 +1449,9 @@ public class ListingService {
 
         Pageable pageable =
                 PageRequest.of(
-
                         safePage - 1,
-
                         safeSize,
-
-                        Sort.by(
-                                Sort.Direction.DESC,
-                                "createdAt"
-                        )
+                        searchSort(sort)
                 );
 
 
