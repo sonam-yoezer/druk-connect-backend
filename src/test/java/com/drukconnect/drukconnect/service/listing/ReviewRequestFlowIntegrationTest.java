@@ -74,7 +74,7 @@ class ReviewRequestFlowIntegrationTest {
         assertEquals("COMPLETED", requests.findById(invitation.requestId()).orElseThrow().getStatus());
         assertFalse(service.eligibility(buyer.getId(), listing.getId()).canReview());
         assertThrows(ApiException.class, () -> reviews.createReview(buyer.getId(), listing.getId(), new CreateListingReviewRequest(4, "Again", Set.of()), null));
-        verify(email).send(any(), any(), any(), contains("/buyer-dashboard/services/" + listing.getId()));
+        verify(email).send(any(), any(), any(), contains("/me/history"));
     }
     @Test void repeatRequestsSendRemindersAndKeepExactlyOneInvitationAndAvailment() {
         availments.mark(lister.getId(), listing.getId(), buyer.getId(), null);

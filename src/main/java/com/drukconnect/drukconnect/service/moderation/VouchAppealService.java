@@ -93,7 +93,7 @@ public class VouchAppealService {
             + " receiving more vouches, please submit an appeal. Your email is fixed to your lister"
             + " account.\n\n"
             + frontend.replaceAll("/+$", "")
-            + "/auth/vouch-appeal?token="
+            + "/vouch-appeal?token="
             + token
             + "\n\n"
             + "This private link expires in 30 days. You can also access your appeal through vouch"
@@ -242,7 +242,7 @@ public class VouchAppealService {
                 ? "You can request and receive vouches again. Sign in to continue. "
                 : "You can revise your appeal through the original link or vouch recovery. ")
             + frontend
-            + "/auth/login");
+            + "/sign-in");
     return form(a);
   }
 

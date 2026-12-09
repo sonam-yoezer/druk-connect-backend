@@ -192,13 +192,14 @@ public class ListingReviewRequestService {
     private ApiException forbidden(String message) { return new ApiException(HttpStatus.FORBIDDEN, "REVIEW_ACCESS_DENIED", message); }
     private PageRequest pageable(int page, int size) { return PageRequest.of(Math.max(1, page) - 1, Math.min(50, Math.max(1, size))); }
     private String reviewPath(ListingReviewRequest request) {
-        return "/buyer-dashboard/services/" + request.getListing().getId() + "?reviewRequest=" + request.getId() + "&review=true";
+        // Buyers write reviews from their service history.
+        return "/me/history?reviewRequest=" + request.getId();
     }
     private String reviewUrl(ListingReviewRequest request) { return frontendUrl + reviewPath(request); }
     private ReviewInvitationResponse response(ListingReviewRequest request, String message) {
         String status = "PENDING".equals(request.getStatus()) && !request.getExpiresAt().isAfter(Instant.now()) ? "EXPIRED" : request.getStatus();
-        String loginUrl = UriComponentsBuilder.fromUriString(frontendUrl + "/auth/login")
-            .queryParam("redirect", reviewPath(request)).build().encode().toUriString();
+        String loginUrl = UriComponentsBuilder.fromUriString(frontendUrl + "/sign-in")
+            .queryParam("next", reviewPath(request)).build().encode().toUriString();
         return new ReviewInvitationResponse(request.getId(), request.getListing().getId(), request.getListing().getListingTitle(),
             request.getBuyer().getId(), request.getBuyer().getFirstName() + " " + request.getBuyer().getLastName(),
             status, request.getRequestedAt(), request.getExpiresAt(), reviewUrl(request), loginUrl, message,

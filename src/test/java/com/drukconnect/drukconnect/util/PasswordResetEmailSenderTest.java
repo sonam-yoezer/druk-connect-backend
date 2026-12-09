@@ -17,7 +17,7 @@ class PasswordResetEmailSenderTest {
         var message=capture.getValue();
         assertEquals("Bhutanese Marketplace",new InternetAddress(message.getFrom()).getPersonal());
         assertArrayEquals(new String[]{"recipient@example.com"},message.getTo());
-        assertTrue(message.getText().contains("https://www.bhutanesemarketplace.au/auth/reset-password?token="+"a".repeat(43)));
+        assertTrue(message.getText().contains("https://www.bhutanesemarketplace.au/reset?token="+"a".repeat(43)));
         assertTrue(message.getText().contains("expires in 15 minutes"));
         assertFalse(message.getText().contains("localhost"));
     }

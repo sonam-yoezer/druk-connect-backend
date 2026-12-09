@@ -88,7 +88,7 @@ class ListingReviewRequestServiceTest {
         requestSetup(); when(requests.saveAndFlush(any())).thenAnswer(call -> { ListingReviewRequest request = call.getArgument(0); request.setId(UUID.randomUUID()); return request; });
         var result = service.requestReview(lister.getId(), listing.getId(), buyer.getId(), null);
         assertEquals("PENDING", result.status()); assertEquals(buyer.getId(), result.buyerUserId());
-        assertTrue(result.reviewUrl().contains("/buyer-dashboard/services/" + listing.getId()));
+        assertTrue(result.reviewUrl().contains("/me/history?"));
         assertTrue(result.reviewUrl().contains("reviewRequest=" + result.requestId()));
         verify(email).send(eq(buyer), eq(lister), eq(listing), eq(result.reviewUrl()));
     }

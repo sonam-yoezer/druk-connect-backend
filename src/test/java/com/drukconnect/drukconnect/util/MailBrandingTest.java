@@ -35,6 +35,6 @@ class MailBrandingTest {
         assertTrue(invitation.contains("Create an account to vouch using the link below:"));
         assertTrue(invitation.contains("https://example.com/invite?token=invitation-token"));
         assertFalse(invitation.contains("BUYER account"));
-        assertTrue(invitation.contains("https://example.com/auth/login?redirect=/buyer-dashboard/requests"));
+        assertTrue(invitation.contains("https://example.com/sign-in?next=/me/requests"));
     }
 }

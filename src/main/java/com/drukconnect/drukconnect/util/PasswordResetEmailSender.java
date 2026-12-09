@@ -19,7 +19,7 @@ public class PasswordResetEmailSender {
     }
     public void send(String email, String token) {
         if (!enabled) throw new IllegalStateException("Password reset email delivery is disabled");
-        String link = UriComponentsBuilder.fromUriString(frontendUrl).replacePath("/auth/reset-password")
+        String link = UriComponentsBuilder.fromUriString(frontendUrl).replacePath("/reset")
                 .replaceQuery(null).fragment(null).queryParam("token", token).build().encode().toUriString();
         var message = new SimpleMailMessage();
         message.setFrom(MailBranding.from(from)); message.setTo(email);
