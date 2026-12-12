@@ -6,7 +6,6 @@ import com.drukconnect.drukconnect.enums.authentication.OtpChannel;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
@@ -69,45 +68,8 @@ public class SmtpEmailOtpSender
         );
 
 
-        SimpleMailMessage message =
-                new SimpleMailMessage();
-
-
-        message.setFrom(MailBranding.from(properties.mail().from()));
-
-
-        message.setTo(
-                email
-        );
-
-
-        message.setSubject(
-                "Bhutanese Marketplace Email Verification"
-        );
-
-
-        message.setText(
-                """
-                Welcome to Bhutanese Marketplace.
-
-                Your email verification OTP is:
-
-                %s
-
-                This OTP will expire in 5 minutes.
-
-                If you did not create a Bhutanese Marketplace account,
-                please ignore this email.
-
-                Bhutanese Marketplace
-                """.formatted(otp)
-        );
-
-
-        mailSender.send(
-                message
-        );
-
+        BrandedEmail.sendVerification(mailSender, properties.mail().from(), email, otp,
+                properties.otp().ttl(), properties.vouch().backendUrl());
 
         log.info(
                 "Email OTP successfully submitted to SMTP for [{}]",

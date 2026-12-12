@@ -296,7 +296,7 @@ public class VouchWithdrawalEmailSender {
                     mailSender.createMimeMessage();
 
             MimeMessageHelper helper =
-                    new MimeMessageHelper(
+                    new BrandedMimeMessageHelper(
                             message,
                             true,
                             "UTF-8"

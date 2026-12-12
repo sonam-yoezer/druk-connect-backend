@@ -74,7 +74,7 @@ public class VouchRequestEmailSender {
                     mailSender.createMimeMessage();
 
             MimeMessageHelper helper =
-                    new MimeMessageHelper(
+                    new BrandedMimeMessageHelper(
                             mimeMessage,
                             true,
                             StandardCharsets.UTF_8.name()

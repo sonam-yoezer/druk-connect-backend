@@ -673,7 +673,7 @@ public class ListerScamEmailNotificationSender
         try {
 
             MimeMessageHelper helper =
-                    new MimeMessageHelper(
+                    new BrandedMimeMessageHelper(
                             message,
                             true,
                             "UTF-8"

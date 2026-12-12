@@ -37,6 +37,6 @@ public class PasswordResetEmailSender {
 
                 Bhutanese Marketplace
                 """.formatted(link));
-        mail.send(message);
+        BrandedEmail.sendText(mail, message);
     }
 }
