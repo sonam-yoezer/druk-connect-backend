@@ -73,6 +73,10 @@ class AdminWorkflowIntegrationTest {
   @MockitoBean AuditService audit;
   @MockitoBean VouchWithdrawalEmailSender withdrawalEmails;
   @MockitoBean PlatformFeedbackNotificationSender feedbackEmails;
+  @MockitoBean com.drukconnect.drukconnect.service.notification.AdminApprovalNotifications notifications;
+  @Autowired ListerScamModerationService scamModeration;
+  @Autowired ListerPostingRestrictionRepository restrictions;
+  @MockitoBean ListingModerationLookup listingLookup;
   User admin, lister, buyer;
 
   @BeforeEach
@@ -151,6 +155,7 @@ class AdminWorkflowIntegrationTest {
         "VOUCH_APPEAL_REQUIRED",
         assertThrows(ApiException.class, () -> appeals.assertCanReceive(lister.getId())).getCode());
     appeals.submitToken(token, "I have addressed the service issues.");
+    verify(notifications).enqueue(startsWith("vouch-appeal:"), contains("appeal"), contains("I have addressed"), eq("/admin/appeals?type=vouch-appeals"));
     assertEquals("PENDING", appeals.byToken(token).status());
     assertThrows(ApiException.class, () -> appeals.submitToken(token, "Duplicate"));
     appeals.moderate(
@@ -541,4 +546,21 @@ class AdminWorkflowIntegrationTest {
     mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/email/copy-code.css"))
         .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
   }
+  @Test void scamReportAndAppealQueueAdminEmails() {
+    var listingId=UUID.randomUUID();
+    when(listingLookup.requireListing(listingId)).thenReturn(new ListingModerationLookup.ListingTarget(listingId,lister.getId(),"Community service"));
+    var report=scamModeration.reportLister(buyer.getId(),listingId,new com.drukconnect.drukconnect.dto.moderation.CreateListerScamReportRequest("Service concern","Please investigate"),null);
+    verify(notifications).enqueue(eq("scam-report:"+report.reportId()),contains("scam report"),contains("Please investigate"),eq("/admin/reports"));
+    var restriction=new ListerPostingRestriction();restriction.setLister(lister);restriction.setSourceReport(reports.findById(report.reportId()).orElseThrow());restriction.setReason("Approved report");restrictions.saveAndFlush(restriction);
+    scamModeration.submitAppeal(lister.getId(),new com.drukconnect.drukconnect.dto.moderation.CreateListerScamAppealRequest("Evidence addressing report"),null);
+    verify(notifications).enqueue(startsWith("scam-appeal:"),contains("scam appeal"),contains("Evidence addressing report"),eq("/admin/appeals?type=scam-appeals"));
+  }
+  @Test void feedbackAndWithdrawalQueueAdminEmails() {
+    var f=feedback.submitFeedback(buyer.getId(),new com.drukconnect.drukconnect.dto.feedback.CreatePlatformFeedbackRequest(FeedbackType.SUGGESTION,FeedbackPerspective.BROWSING_USER,"Please improve search",false),null,null);
+    verify(notifications).enqueue(eq("feedback:"+f.feedbackId()),contains("feedback"),contains("Please improve search"),eq("/admin/feedback"));
+    var v=vouch(buyer);
+    decisions.requestVouchWithdrawal(buyer.getId(),v.getId(),new RequestVouchWithdrawalRequest("Service concern"),null);
+    verify(notifications).enqueue(startsWith("withdrawal:"),contains("withdrawal"),contains("Service concern"),eq("/admin/withdrawals"));
+  }
+
 }

@@ -66,6 +66,7 @@ import java.util.UUID;
 
 @Service
 public class PlatformFeedbackService {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.notification.AdminApprovalNotifications adminNotifications;
  @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.repository.authentication.UserRoleRepository adminRoles;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
@@ -1442,10 +1443,8 @@ public class PlatformFeedbackService {
 
         try {
 
-            notificationSender
-                    .sendFeedbackSubmittedToAdmin(
-                            feedback
-                    );
+            adminNotifications.enqueue("feedback:"+feedback.getId(),"New feedback awaiting review",
+                    "Type: "+feedback.getFeedbackType()+"\nFeedback: "+feedback.getMessage()+"\nReference: "+feedback.getId(),"/admin/feedback");
 
         } catch (Exception ex) {
 
