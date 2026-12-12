@@ -51,6 +51,7 @@ import java.util.UUID;
 
 @Service
 public class ListerScamModerationService {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.notification.AdminApprovalNotifications adminNotifications;
 
     private static final Logger log =
             LoggerFactory.getLogger(
@@ -336,6 +337,9 @@ public class ListerScamModerationService {
          * Admin has not approved it yet.
          */
 
+
+        adminNotifications.enqueue("scam-report:"+report.getId(),"New scam report awaiting review",
+                "Service: "+report.getSourceListingTitle()+"\nReason: "+report.getReason()+"\nDetails: "+java.util.Objects.toString(report.getDetails(),"")+"\nReference: "+report.getId(),"/admin/reports");
 
         return toReportResponse(
                 report,
@@ -867,6 +871,8 @@ public class ListerScamModerationService {
          *
          * Failure does not rollback the appeal.
          */
+        adminNotifications.enqueue("scam-appeal:"+appeal.getId(),"New scam appeal awaiting approval",
+                "Lister: "+lister.getFirstName()+" "+lister.getLastName()+"\nAppeal: "+appeal.getAppealReason()+"\nReference: "+appeal.getId(),"/admin/appeals?type=scam-appeals");
         safeSendAppealSubmitted(
                 lister,
                 appeal

@@ -46,6 +46,7 @@ class ReviewRequestFlowIntegrationTest {
     @Autowired WebApplicationContext context;
     @MockitoBean ReviewRequestEmailSender email;
     @MockitoBean AuditService audit;
+    @MockitoBean com.drukconnect.drukconnect.service.notification.AdminApprovalNotifications notifications;
     User lister, buyer;
     Listing listing;
     MockMvc mvc;
@@ -71,6 +72,7 @@ class ReviewRequestFlowIntegrationTest {
         assertTrue(service.eligibility(buyer.getId(), listing.getId()).canReview());
         var review = reviews.createReview(buyer.getId(), listing.getId(), new CreateListingReviewRequest(5, "Great tour", Set.of("Friendly")), null);
         assertEquals("PENDING", review.status());
+        verify(notifications).enqueue(eq("review:"+review.reviewId()),contains("review"),contains("Great tour"),eq("/admin/reviews"));
         assertEquals("COMPLETED", requests.findById(invitation.requestId()).orElseThrow().getStatus());
         assertFalse(service.eligibility(buyer.getId(), listing.getId()).canReview());
         assertThrows(ApiException.class, () -> reviews.createReview(buyer.getId(), listing.getId(), new CreateListingReviewRequest(4, "Again", Set.of()), null));

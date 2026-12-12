@@ -31,6 +31,7 @@ import java.util.UUID;
 
 @Service
 public class VouchService {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.notification.AdminApprovalNotifications adminNotifications;
     @Autowired private com.drukconnect.drukconnect.service.moderation.VouchAppealService vouchAppeals;
 
     private final VouchRequestRepository requestRepository;
@@ -1959,10 +1960,8 @@ public class VouchService {
          */
         try {
 
-            vouchWithdrawalEmailSender
-                    .notifyAdminsOfWithdrawalRequest(
-                            withdrawal
-                    );
+            adminNotifications.enqueue("withdrawal:"+withdrawal.getId(),"New vouch withdrawal awaiting approval",
+                    "Lister: "+lister.getFirstName()+" "+lister.getLastName()+"\nReason: "+withdrawal.getReason()+"\nReference: "+withdrawal.getId(),"/admin/withdrawals");
 
         } catch (Exception ex) {
 

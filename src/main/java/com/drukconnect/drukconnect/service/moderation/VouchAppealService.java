@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VouchAppealService {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.notification.AdminApprovalNotifications adminNotifications;
   @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
 
   @org.springframework.beans.factory.annotation.Autowired
@@ -194,7 +195,10 @@ public class VouchAppealService {
     a.setModeratedAt(null);
     a.setModeratedBy(null);
     a.setModerationReason(null);
-    return form(appeals.saveAndFlush(a));
+    appeals.saveAndFlush(a);
+    adminNotifications.enqueue("vouch-appeal:"+a.getId()+":"+a.getSubmittedAt(),"New vouch appeal awaiting approval",
+        "Lister: "+a.getLister().getFirstName()+" "+a.getLister().getLastName()+"\nAppeal: "+a.getAppealReason()+"\nReference: "+a.getId(),"/admin/appeals?type=vouch-appeals");
+    return form(a);
   }
 
   @Transactional

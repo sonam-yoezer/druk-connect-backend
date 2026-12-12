@@ -314,6 +314,8 @@ public class SecurityConfig {
                         "/email/copy-code.js",
                         "/email/copy-code.css",
                         "/email/assets/logo.png",
+                        "/api/v1/public/advertisements",
+                        "/api/v1/public/advertisements/images/*",
                         "/api/v1/public/vouch-appeal",
                         "/api/v1/public/visits",
                         "/api/v1/auth/forgot-password",

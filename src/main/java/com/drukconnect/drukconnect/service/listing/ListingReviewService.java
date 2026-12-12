@@ -34,6 +34,7 @@ import java.util.UUID;
 
 @Service
 public class ListingReviewService {
+    @org.springframework.beans.factory.annotation.Autowired private com.drukconnect.drukconnect.service.notification.AdminApprovalNotifications adminNotifications;
 
     private final ListingRepository listingRepository;
 
@@ -188,6 +189,8 @@ public class ListingReviewService {
                                 review
                         );
 
+        adminNotifications.enqueue("review:"+review.getId(),"New review awaiting approval",
+                "Service: "+listing.getListingTitle()+"\nRating: "+review.getRating()+" / 5\nReview: "+review.getComment()+"\nReference: "+review.getId(),"/admin/reviews");
         reviewRequestService.markCompleted(buyerId, listingId);
 
         auditService.log(
