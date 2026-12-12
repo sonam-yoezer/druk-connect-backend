@@ -33,7 +33,8 @@ import org.junit.jupiter.api.*;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mail.SimpleMailMessage;
+import jakarta.mail.internet.MimeMessage;
+import com.drukconnect.drukconnect.util.EmailTestContent;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,6 +77,7 @@ class AdminWorkflowIntegrationTest {
 
   @BeforeEach
   void setup() {
+    when(mail.createMimeMessage()).thenAnswer(i -> new MimeMessage(jakarta.mail.Session.getInstance(new Properties())));
     admin = user(AccessTypeEnum.BUYER);
     lister = user(AccessTypeEnum.LISTER);
     buyer = user(AccessTypeEnum.BUYER);
@@ -124,11 +126,11 @@ class AdminWorkflowIntegrationTest {
 
   String issue() {
     appeals.withdrawalApproved(lister);
-    var capture = ArgumentCaptor.forClass(SimpleMailMessage.class);
+    var capture = ArgumentCaptor.forClass(MimeMessage.class);
     verify(mail, atLeastOnce()).send(capture.capture());
     String body =
         capture.getAllValues().stream()
-            .map(SimpleMailMessage::getText)
+            .map(EmailTestContent::plain)
             .filter(s -> s != null && s.contains("?token="))
             .reduce((a, b) -> b)
             .orElseThrow();
@@ -364,7 +366,7 @@ class AdminWorkflowIntegrationTest {
     assertThrows(ApiException.class, () -> appeals.assertCanReceive(lister.getId()));
     assertEquals(
         2, cases.list(admin.getId(), "withdrawals", "APPROVED", null, null, 1, 20).total());
-    verify(mail).send(any(SimpleMailMessage.class));
+    verify(mail).send(any(MimeMessage.class));
   }
 
   @Test
@@ -421,9 +423,7 @@ class AdminWorkflowIntegrationTest {
     f.setStatusReason("Fixed <script>please check</script>");
     sender.sendStatusUpdatedToUser(buyer, f);
     message.saveChanges();
-    var out = new ByteArrayOutputStream();
-    message.writeTo(out);
-    String body = out.toString(StandardCharsets.UTF_8);
+    String body = EmailTestContent.html(message);
     assertTrue(body.contains("Reason:"));
     assertTrue(body.contains("&lt;script&gt;"));
     assertFalse(body.contains("<script>"));
@@ -524,5 +524,21 @@ class AdminWorkflowIntegrationTest {
         LoginStatus.VOUCH_REQUIRED,
         auth.login(new LoginRequest(lister.getEmail(), "SecurePassword123!"), LOGIN_META)
             .loginStatus());
+  }
+
+  @Test void emailAssetsAndCopyPageArePublicAndDoNotExposeCodesInServerHtml() throws Exception {
+    var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(context).apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity()).build();
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/email/assets/logo.png"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"));
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/email/copy-code"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Referrer-Policy","no-referrer"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("Copy your verification code")));
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/email/copy-code.js"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/email/copy-code.css"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
   }
 }

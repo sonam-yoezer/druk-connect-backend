@@ -26,7 +26,7 @@ public class ReviewRequestEmailSender {
         if (!enabled) throw new IllegalStateException("Review request email delivery is disabled");
         try {
             var message = mailSender.createMimeMessage();
-            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            var helper = new BrandedMimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(MailBranding.from(from));
             helper.setTo(buyer.getEmail());
             helper.setSubject("Bhutanese Marketplace: please review " + listing.getListingTitle());
@@ -36,13 +36,13 @@ public class ReviewRequestEmailSender {
                   <p>Hello %s,</p>
                   <p>%s is requesting a review of <strong>%s</strong>.</p>
                   <p>Please leave an honest review only if you have experience with this service.</p>
-                  <p><a href="%s">Review this service</a></p>
+                  %s
                   <p>Sign in with the Bhutanese Marketplace account associated with this email.
                      This invitation does not sign you in automatically and expires in 30 days.</p>
                 </div>
                 """.formatted(escape(buyer.getFirstName()),
                     escape(lister.getFirstName() + " " + lister.getLastName()),
-                    escape(listing.getListingTitle()), escape(reviewUrl)), true);
+                    escape(listing.getListingTitle()), EmailTemplate.button("Review this service", reviewUrl)), true);
             mailSender.send(message);
         } catch (Exception exception) {
             throw new IllegalStateException("Unable to deliver review request email", exception);

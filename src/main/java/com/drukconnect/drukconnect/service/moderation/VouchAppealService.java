@@ -253,7 +253,7 @@ public class VouchAppealService {
       m.setTo(u.getEmail());
       m.setSubject(subject + " — Bhutanese Marketplace");
       m.setText("Hello " + u.getFirstName() + ",\n\n" + body);
-      mail.send(m);
+      com.drukconnect.drukconnect.util.BrandedEmail.sendText(mail, m);
     } catch (Exception e) {
       org.slf4j.LoggerFactory.getLogger(getClass())
           .warn("Vouch appeal notification failed for user {}", u.getId());

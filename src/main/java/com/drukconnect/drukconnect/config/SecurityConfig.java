@@ -310,6 +310,10 @@ public class SecurityConfig {
                          * =====================================
                          */
                         "/api/v1/auth/signup",
+                        "/email/copy-code",
+                        "/email/copy-code.js",
+                        "/email/copy-code.css",
+                        "/email/assets/logo.png",
                         "/api/v1/public/vouch-appeal",
                         "/api/v1/public/visits",
                         "/api/v1/auth/forgot-password",

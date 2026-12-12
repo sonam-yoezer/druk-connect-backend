@@ -766,7 +766,7 @@ public class PlatformFeedbackEmailNotificationSender
         try {
 
             MimeMessageHelper helper =
-                    new MimeMessageHelper(
+                    new BrandedMimeMessageHelper(
                             message,
                             false,
                             "UTF-8"

@@ -54,6 +54,6 @@ public class VouchInvitationEmailSender {
                         + "\n\nThis invitation will expire automatically."
         );
 
-        mailSender.send(mail);
+        BrandedEmail.sendText(mailSender, mail);
     }
 }
