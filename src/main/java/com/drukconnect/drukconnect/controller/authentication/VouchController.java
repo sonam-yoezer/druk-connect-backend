@@ -1,6 +1,7 @@
 package com.drukconnect.drukconnect.controller.authentication;
 
 import com.drukconnect.drukconnect.common.RequestMetadata;
+import com.drukconnect.drukconnect.common.ApiException;
 import com.drukconnect.drukconnect.dto.authentication.*;
 import com.drukconnect.drukconnect.service.authentication.VouchService;
 
@@ -164,122 +165,31 @@ public class VouchController {
     )
     public ResponseEntity<?> respondFromEmail(
             @PathVariable UUID requestId,
-            @RequestParam String token,
+            @RequestParam(required = false) String token,
             @RequestParam(required = false) String action,
             @RequestBody(required = false) RespondVouchRequest request,
             HttpServletRequest httpRequest
     ) {
 
-        boolean accept;
-
-        /*
-         * =========================================================
-         * EMAIL BUTTON
-         * GET /respond?action=accept
-         * GET /respond?action=decline
-         * =========================================================
-         */
-        if (
-                "GET".equalsIgnoreCase(
-                        httpRequest.getMethod()
-                )
-        ) {
-
-            if (
-                    "accept".equalsIgnoreCase(
-                            action
-                    )
-            ) {
-
-                accept = true;
-
-            } else if (
-                    "decline".equalsIgnoreCase(
-                            action
-                    )
-            ) {
-
-                accept = false;
-
-            } else {
-
-                return ResponseEntity
-                        .badRequest()
-                        .contentType(
-                                MediaType.TEXT_HTML
-                        )
-                        .body(
-                                """
-                                <html>
-                                <body>
-                                    <script>
-                                        alert("Invalid vouch action.");
-                                    </script>
-                                </body>
-                                </html>
-                                """
-                        );
+        if ("GET".equalsIgnoreCase(httpRequest.getMethod())) {
+            if (!"accept".equalsIgnoreCase(action) && !"decline".equalsIgnoreCase(action)) {
+                return emailAlert(HttpStatus.BAD_REQUEST, "Invalid vouch action. Please use the Accept or Decline button in your email.");
             }
-
-            RespondVouchRequest emailRequest =
-                    new RespondVouchRequest(
-                            accept
-                    );
-
-            vouchService.respondFromEmail(
-                    requestId,
-                    token,
-                    emailRequest,
-                    RequestMetadata.from(
-                            httpRequest
-                    )
-            );
-
-            String message =
-                    accept
-                            ? "Vouch accepted successfully."
-                            : "Vouch request declined successfully.";
-
-            /*
-             * Return a tiny HTML response showing only alert.
-             */
-            String html =
-                    """
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>DrukConnect</title>
-                    </head>
-    
-                    <body>
-    
-                        <script>
-    
-                            alert("%s");
-    
-                            /*
-                             * Try to close the page if browser allows it.
-                             */
-                            window.close();
-    
-                        </script>
-    
-                    </body>
-                    </html>
-                    """
-                            .formatted(
-                                    message
-                            );
-
-            return ResponseEntity
-                    .ok()
-                    .contentType(
-                            MediaType.TEXT_HTML
-                    )
-                    .body(
-                            html
-                    );
+            boolean accept = "accept".equalsIgnoreCase(action);
+            try {
+                vouchService.respondFromEmail(requestId, token, new RespondVouchRequest(accept),
+                        RequestMetadata.from(httpRequest));
+                return emailAlert(HttpStatus.OK, accept
+                        ? "Vouch accepted successfully."
+                        : "Vouch request declined successfully.");
+            } catch (ApiException exception) {
+                String message = switch (exception.getCode()) {
+                    case "VOUCH_REQUEST_NOT_FOUND" -> "This vouch request has already been answered, or the link has expired.";
+                    case "INVALID_VOUCH_TOKEN", "VOUCH_TOKEN_EXPIRED" -> "This vouch link is invalid or has expired. Please ask the lister to send a new request.";
+                    default -> exception.getMessage();
+                };
+                return emailAlert(exception.getStatus(), message);
+            }
         }
 
         /*
@@ -311,6 +221,30 @@ public class VouchController {
         return ResponseEntity.ok(
                 response
         );
+    }
+
+    /** Browser email links always return HTML, including used or expired one-time links. */
+    private ResponseEntity<String> emailAlert(HttpStatus status, String message) {
+        String html = """
+                <!doctype html><html lang="en"><head>
+                <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>Vouch response — Bhutanese Marketplace</title>
+                </head><body style="margin:0;padding:32px 18px;background:#f2f6f5;color:#243431;font:16px/1.6 Arial,sans-serif">
+                <main style="max-width:560px;margin:10vh auto;padding:28px;background:white;border:1px solid #dfe9e6;border-top:5px solid #07877e;border-radius:12px">
+                <h1 style="font-size:23px">Bhutanese Marketplace</h1>
+                <p id="vouch-result" role="alert">%s</p>
+                <p>You can close this page and return to your email.</p>
+                </main><script>
+                alert(document.getElementById('vouch-result').textContent);
+                window.close();
+                </script></body></html>
+                """.formatted(org.springframework.web.util.HtmlUtils.htmlEscape(message));
+        return ResponseEntity.status(status)
+                .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .header("Referrer-Policy", "no-referrer")
+                .header("X-Robots-Tag", "noindex, nofollow")
+                .body(html);
     }
 
     @GetMapping(
