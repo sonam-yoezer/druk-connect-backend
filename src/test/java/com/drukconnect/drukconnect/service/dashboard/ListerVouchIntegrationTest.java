@@ -238,4 +238,55 @@ class ListerVouchIntegrationTest {
         value.setPostcode("1000"); value.setAvailability("MONDAY"); value.setPricingType(ListingPricingType.FREE);
         value.setStatus(status); value.setViews(views); listings.saveAndFlush(value);
     }
+
+    private VouchRequestEntity emailedRequest(String token, boolean expired) throws Exception {
+        var request = new VouchRequestEntity(); request.setRequester(lister); request.setTarget(buyer);
+        request.setMessage("Please vouch"); request.setStatus(VouchRequestStatus.PENDING);
+        request.setResponseTokenHash(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        request.setResponseTokenExpiresAt(Instant.now().plusSeconds(expired ? -60 : 3600));
+        return requests.saveAndFlush(request);
+    }
+    @Test void repeatedEmailAcceptanceShowsAlertAndDoesNotDuplicateVouch() throws Exception {
+        var request=emailedRequest("one-time-link",false);
+        String url="/api/v1/vouch-requests/email/"+request.getId()+"/respond";
+        mvc.perform(get(url).param("token","one-time-link").param("action","accept"))
+            .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("text/html"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Vouch accepted successfully.")));
+        mvc.perform(get(url).param("token","one-time-link").param("action","accept"))
+            .andExpect(status().isNotFound()).andExpect(content().contentTypeCompatibleWith("text/html"))
+            .andExpect(header().string("Cache-Control","no-store"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("already been answered, or the link has expired")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("alert(document.getElementById('vouch-result').textContent)")));
+        assertEquals(1,vouches.countActiveVouchesByUserId(lister.getId()));
+        assertNull(requests.findById(request.getId()).orElseThrow().getResponseTokenHash());
+        // API consumers retain structured JSON errors rather than browser HTML.
+        mvc.perform(post(url).param("token","one-time-link").contentType("application/json").content("{\"accept\":true}"))
+            .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("VOUCH_REQUEST_NOT_FOUND"));
+    }
+    @Test void repeatedEmailDeclineShowsAlertWithoutChangingDecision() throws Exception {
+        var request=emailedRequest("decline-once",false);
+        String url="/api/v1/vouch-requests/email/"+request.getId()+"/respond";
+        mvc.perform(get(url).param("token","decline-once").param("action","decline"))
+            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("declined successfully")));
+        mvc.perform(get(url).param("token","decline-once").param("action","accept"))
+            .andExpect(status().isNotFound()).andExpect(content().contentTypeCompatibleWith("text/html"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("already been answered")));
+        assertEquals(VouchRequestStatus.DECLINED,requests.findById(request.getId()).orElseThrow().getStatus());
+        assertEquals(0,vouches.countActiveVouchesByUserId(lister.getId()));
+    }
+    @Test void expiredInvalidAndMissingEmailTokensShowFriendlyAlert() throws Exception {
+        var expired=emailedRequest("expired-link",true);
+        mvc.perform(get("/api/v1/vouch-requests/email/"+expired.getId()+"/respond").param("token","expired-link").param("action","accept"))
+            .andExpect(status().isUnauthorized()).andExpect(content().contentTypeCompatibleWith("text/html"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("invalid or has expired")));
+        var valid=emailedRequest("valid-link",false);String url="/api/v1/vouch-requests/email/"+valid.getId()+"/respond";
+        mvc.perform(get(url).param("token","wrong-link").param("action","accept"))
+            .andExpect(status().isUnauthorized()).andExpect(content().contentTypeCompatibleWith("text/html"));
+        mvc.perform(get(url).param("action","accept"))
+            .andExpect(status().isUnauthorized()).andExpect(content().contentTypeCompatibleWith("text/html"));
+        mvc.perform(get(url).param("token","valid-link").param("action","other"))
+            .andExpect(status().isBadRequest()).andExpect(content().contentTypeCompatibleWith("text/html"));
+        assertEquals(VouchRequestStatus.PENDING,requests.findById(valid.getId()).orElseThrow().getStatus());
+        assertEquals(0,vouches.countActiveVouchesByUserId(lister.getId()));
+    }
 }
