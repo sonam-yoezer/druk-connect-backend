@@ -25,7 +25,7 @@ class BrandedEmailTest {
  }
  @Test void plainMessagesEscapeNamesAndReasonsAndPreserveSignedLinks(){
   var text=new SimpleMailMessage();text.setFrom("team@example.com");text.setTo("member@example.com");text.setSubject("Vouch appeal required");text.setText("Hello <img src=x onerror=alert(1)>,\n\nhttps://example.com/appeal?token=secret&next=review\n\nPlease keep this link private.");
-  BrandedEmail.sendText(mail,text);var m=sent();String html=EmailTestContent.html(m);assertEquals(text.getText(),EmailTestContent.plain(m));assertEquals(1,EmailTestContent.logoCount(m));assertTrue(html.contains("&lt;img"));assertFalse(html.contains("<img src=x"));assertTrue(html.contains("token=secret&amp;next=review"));assertTrue(html.contains("Open vouch appeal</a>"));
+  BrandedEmail.sendText(mail,text);var m=sent();String html=EmailTestContent.html(m);assertTrue(EmailTestContent.plain(m).startsWith(text.getText()));assertTrue(EmailTestContent.plain(m).contains(EmailAudience.GENERAL.slogan()));assertEquals(1,EmailTestContent.logoCount(m));assertTrue(html.contains("&lt;img"));assertFalse(html.contains("<img src=x"));assertTrue(html.contains("token=secret&amp;next=review"));assertTrue(html.contains("Open vouch appeal</a>"));
  }
  @Test void verificationHasSelectableCodeCopyPageFragmentConfiguredExpiryAndNoEmailScripts(){
   BrandedEmail.sendVerification(mail,"team@example.com","member@example.com","012345",Duration.ofMinutes(7),"https://api.example.com/old?unused=1#old");

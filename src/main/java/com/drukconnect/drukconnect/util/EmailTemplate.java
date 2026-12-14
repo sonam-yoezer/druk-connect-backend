@@ -14,6 +14,9 @@ public final class EmailTemplate {
   public static String escape(String value) { return HtmlUtils.htmlEscape(value == null ? "" : value); }
 
   public static String render(String subject, String html) {
+    return render(subject, html, EmailAudience.GENERAL);
+  }
+  public static String render(String subject, String html, EmailAudience audience) {
     var matcher = Pattern.compile("(?is)<body\\b[^>]*>(.*?)</body>").matcher(html);
     String content = matcher.find() ? matcher.group(1) : html;
     return """
@@ -34,9 +37,9 @@ public final class EmailTemplate {
         <img src="cid:%s" width="340" height="80" alt="Bhutanese Marketplace" style="display:block;width:340px;max-width:100%%;height:auto;border:0">
         </td></tr><tr><td class="email-padding email-content" style="padding:30px 32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#243431">%s</td></tr>
         <tr><td align="center" style="padding:22px 26px;background-color:#f8fbfa;border-top:1px solid #e8efed;font-size:12px;line-height:1.6;color:#647671">
-        <strong style="color:#243431">Bhutanese Marketplace</strong><br>Your community. Your marketplace.<br>This is an automated account notification. Please do not share verification codes or private links.
+        <strong style="color:#243431">Bhutanese Marketplace</strong><br>%s<br>This is an automated account notification. Please do not share verification codes or private links.
         </td></tr></table></td></tr></table></body></html>
-        """.formatted(escape(subject), escape(subject), LOGO_CID, content);
+        """.formatted(escape(subject), escape(subject), LOGO_CID, content, escape(audience.slogan()));
   }
 
   /** Render plain messages without interpreting member-supplied names or reasons as HTML. */

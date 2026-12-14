@@ -12,10 +12,16 @@ public class PasswordResetEmailSender {
     private final String from;
     private final String frontendUrl;
     private final boolean enabled;
+    private final com.drukconnect.drukconnect.repository.authentication.UserRepository users;
+    public PasswordResetEmailSender(JavaMailSender mail, String from, String frontendUrl, boolean enabled) {
+        this(mail, from, frontendUrl, enabled, null);
+    }
+    @org.springframework.beans.factory.annotation.Autowired
     public PasswordResetEmailSender(JavaMailSender mail, @Value("${app.mail.from}") String from,
             @Value("${app.frontend-url:http://localhost:3000}") String frontendUrl,
-            @Value("${app.mail.enabled:true}") boolean enabled) {
-        this.mail = mail; this.from = from; this.frontendUrl = frontendUrl; this.enabled = enabled;
+            @Value("${app.mail.enabled:true}") boolean enabled,
+            com.drukconnect.drukconnect.repository.authentication.UserRepository users) {
+        this.mail = mail; this.from = from; this.frontendUrl = frontendUrl; this.enabled = enabled; this.users = users;
     }
     public void send(String email, String token) {
         if (!enabled) throw new IllegalStateException("Password reset email delivery is disabled");
@@ -37,6 +43,6 @@ public class PasswordResetEmailSender {
 
                 Bhutanese Marketplace
                 """.formatted(link));
-        BrandedEmail.sendText(mail, message);
+        BrandedEmail.sendText(mail, message, users == null ? EmailAudience.GENERAL : users.findByEmailIgnoreCase(email).map(EmailAudience::forUser).orElse(EmailAudience.GENERAL));
     }
 }

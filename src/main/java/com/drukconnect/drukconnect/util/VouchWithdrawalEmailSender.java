@@ -125,7 +125,7 @@ public class VouchWithdrawalEmailSender {
                     );
 
             send(
-                    admin.getEmail(),
+                    admin,
                     "New Vouch Withdrawal Request",
                     html
             );
@@ -167,7 +167,7 @@ public class VouchWithdrawalEmailSender {
                 );
 
         send(
-                buyer.getEmail(),
+                buyer,
                 "Vouch withdrawal approved",
                 buyerHtml
         );
@@ -219,7 +219,7 @@ public class VouchWithdrawalEmailSender {
 
         listerHtml += "<p><strong>Admin reason:</strong> " + escapeHtml(withdrawal.getAdminReason()) + "</p>";
         send(
-                lister.getEmail(),
+                lister,
                 "A vouch has been withdrawn",
                 listerHtml
         );
@@ -273,7 +273,7 @@ public class VouchWithdrawalEmailSender {
                 );
 
         send(
-                buyer.getEmail(),
+                buyer,
                 "Vouch withdrawal request rejected",
                 html
         );
@@ -282,13 +282,14 @@ public class VouchWithdrawalEmailSender {
 
     private void send(
 
-            String to,
+            User recipientUser,
 
             String subject,
 
             String html
 
     ) {
+        String to = recipientUser.getEmail();
 
         try {
 
@@ -299,7 +300,8 @@ public class VouchWithdrawalEmailSender {
                     new BrandedMimeMessageHelper(
                             message,
                             true,
-                            "UTF-8"
+                            "UTF-8",
+                            EmailAudience.forUser(recipientUser)
                     );
 
             helper.setTo(

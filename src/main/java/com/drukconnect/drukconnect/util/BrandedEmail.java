@@ -9,9 +9,12 @@ import org.springframework.mail.javamail.JavaMailSender;
 public final class BrandedEmail {
   private BrandedEmail() {}
   public static void sendText(JavaMailSender sender, SimpleMailMessage text) {
+    sendText(sender, text, EmailAudience.GENERAL);
+  }
+  public static void sendText(JavaMailSender sender, SimpleMailMessage text, EmailAudience audience) {
     try {
       var message=sender.createMimeMessage();
-      var helper=new BrandedMimeMessageHelper(message,true,"UTF-8");
+      var helper=new BrandedMimeMessageHelper(message,true,"UTF-8",audience);
       if(text.getFrom()!=null)helper.setFrom(text.getFrom());
       if(text.getTo()!=null)helper.setTo(text.getTo());
       if(text.getCc()!=null)helper.setCc(text.getCc());
@@ -24,6 +27,9 @@ public final class BrandedEmail {
   }
 
   public static void sendVerification(JavaMailSender sender,String from,String destination,String code,Duration ttl,String backendUrl) {
+    sendVerification(sender, from, destination, code, ttl, backendUrl, EmailAudience.GENERAL);
+  }
+  public static void sendVerification(JavaMailSender sender,String from,String destination,String code,Duration ttl,String backendUrl,EmailAudience audience) {
     if(code==null || !code.matches("[0-9]{4,10}"))throw new IllegalArgumentException("Invalid verification code format");
     URI origin=URI.create(backendUrl);
     if(origin.getHost()==null || (!"https".equalsIgnoreCase(origin.getScheme()) && !"http".equalsIgnoreCase(origin.getScheme())))
@@ -39,7 +45,7 @@ public final class BrandedEmail {
         +"<p style=\"font-size:13px;color:#647671\">The button opens a page where you can copy your code. You can also select and copy the code above.</p>"
         +"<p>This code expires in <strong>"+expiry+"</strong>. Never share it with anyone.</p><p>If you did not request this code, you can safely ignore this email.</p>";
     try {
-      var message=sender.createMimeMessage();var helper=new BrandedMimeMessageHelper(message,true,"UTF-8");
+      var message=sender.createMimeMessage();var helper=new BrandedMimeMessageHelper(message,true,"UTF-8",audience);
       helper.setFrom(MailBranding.from(from));helper.setTo(destination);helper.setSubject("Your Bhutanese Marketplace verification code");
       helper.setText(plain,html);sender.send(message);
     }catch(jakarta.mail.MessagingException e){throw new MailPreparationException("Unable to compose verification email",e);}

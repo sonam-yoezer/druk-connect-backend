@@ -200,7 +200,7 @@ public class ListerScamEmailNotificationSender
 
 
         sendHtml(
-                lister.getEmail(),
+                lister,
                 subject,
                 html
         );
@@ -336,7 +336,7 @@ public class ListerScamEmailNotificationSender
 
 
         sendHtml(
-                lister.getEmail(),
+                lister,
                 subject,
                 html
         );
@@ -484,7 +484,7 @@ public class ListerScamEmailNotificationSender
 
 
         sendHtml(
-                lister.getEmail(),
+                lister,
                 subject,
                 html
         );
@@ -631,7 +631,7 @@ public class ListerScamEmailNotificationSender
 
 
         sendHtml(
-                lister.getEmail(),
+                lister,
                 subject,
                 html
         );
@@ -645,13 +645,14 @@ public class ListerScamEmailNotificationSender
      */
     private void sendHtml(
 
-            String recipient,
+            User recipientUser,
 
             String subject,
 
             String html
 
     ) {
+        String recipient = recipientUser.getEmail();
 
         if (
                 recipient == null
@@ -676,7 +677,8 @@ public class ListerScamEmailNotificationSender
                     new BrandedMimeMessageHelper(
                             message,
                             true,
-                            "UTF-8"
+                            "UTF-8",
+                            EmailAudience.forUser(recipientUser)
                     );
 
 
