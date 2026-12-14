@@ -155,7 +155,7 @@ public class PlatformFeedbackEmailNotificationSender
 
 
         sendHtml(
-                user.getEmail(),
+                user,
                 subject,
                 html
         );
@@ -371,7 +371,7 @@ public class PlatformFeedbackEmailNotificationSender
 
         html = html.replace("</body>", "<p><strong>Reason:</strong> " + safe(feedback.getStatusReason()) + "</p></body>");
         sendHtml(
-                user.getEmail(),
+                user,
                 subject,
                 html
         );
@@ -464,7 +464,7 @@ public class PlatformFeedbackEmailNotificationSender
 
         html = html.replace("</body>", "<p><strong>Reason:</strong> " + safe(feedback.getStatusReason()) + "</p></body>");
         sendHtml(
-                admin.getEmail(),
+                admin,
                 subject,
                 html
         );
@@ -541,7 +541,7 @@ public class PlatformFeedbackEmailNotificationSender
 
 
         sendHtml(
-                user.getEmail(),
+                user,
                 subject,
                 html
         );
@@ -625,7 +625,7 @@ public class PlatformFeedbackEmailNotificationSender
 
 
         sendHtml(
-                admin.getEmail(),
+                admin,
                 subject,
                 html
         );
@@ -712,7 +712,7 @@ public class PlatformFeedbackEmailNotificationSender
             try {
 
                 sendHtml(
-                        admin.getEmail(),
+                        admin,
                         subject,
                         html
                 );
@@ -738,13 +738,14 @@ public class PlatformFeedbackEmailNotificationSender
      */
     private void sendHtml(
 
-            String recipient,
+            User recipientUser,
 
             String subject,
 
             String html
 
     ) {
+        String recipient = recipientUser.getEmail();
 
         if (
                 recipient == null
@@ -769,7 +770,8 @@ public class PlatformFeedbackEmailNotificationSender
                     new BrandedMimeMessageHelper(
                             message,
                             false,
-                            "UTF-8"
+                            "UTF-8",
+                            EmailAudience.forUser(recipientUser)
                     );
 
 

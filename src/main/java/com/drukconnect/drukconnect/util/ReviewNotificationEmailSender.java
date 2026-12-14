@@ -141,7 +141,7 @@ public class ReviewNotificationEmailSender {
                 );
 
         sendHtmlEmail(
-                reviewer.getEmail(),
+                reviewer,
                 subject,
                 html
         );
@@ -238,7 +238,7 @@ public class ReviewNotificationEmailSender {
                 );
 
         sendHtmlEmail(
-                lister.getEmail(),
+                lister,
                 subject,
                 html
         );
@@ -250,10 +250,11 @@ public class ReviewNotificationEmailSender {
      * =========================================================
      */
     private void sendHtmlEmail(
-            String destination,
+            User recipientUser,
             String subject,
             String html
     ) {
+        String destination = recipientUser.getEmail();
 
         try {
 
@@ -264,7 +265,8 @@ public class ReviewNotificationEmailSender {
                     new BrandedMimeMessageHelper(
                             message,
                             true,
-                            "UTF-8"
+                            "UTF-8",
+                            EmailAudience.forUser(recipientUser)
                     );
 
             helper.setTo(

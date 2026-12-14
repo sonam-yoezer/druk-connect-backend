@@ -7,8 +7,13 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 
 /** Central composition boundary used by every outbound email sender. */
 public final class BrandedMimeMessageHelper extends MimeMessageHelper {
+  private final EmailAudience audience;
   public BrandedMimeMessageHelper(MimeMessage message, boolean multipart, String encoding) throws MessagingException {
+    this(message, multipart, encoding, EmailAudience.GENERAL);
+  }
+  public BrandedMimeMessageHelper(MimeMessage message, boolean multipart, String encoding, EmailAudience audience) throws MessagingException {
     super(message, MimeMessageHelper.MULTIPART_MODE_RELATED, encoding);
+    this.audience = audience;
   }
   @Override public void setText(String text, boolean html) throws MessagingException {
     String body = html ? text : EmailTemplate.fromText(getMimeMessage().getSubject(), text);
@@ -19,7 +24,7 @@ public final class BrandedMimeMessageHelper extends MimeMessageHelper {
     setBrandedText(plainText, htmlText);
   }
   private void setBrandedText(String plainText, String html) throws MessagingException {
-    super.setText(plainText, EmailTemplate.render(getMimeMessage().getSubject(), html));
+    super.setText(plainText + "\n\nBhutanese Marketplace\n" + audience.slogan(), EmailTemplate.render(getMimeMessage().getSubject(), html, audience));
     addInline(EmailTemplate.LOGO_CID, new ClassPathResource(EmailTemplate.LOGO_RESOURCE), "image/png");
   }
 }

@@ -52,3 +52,9 @@ The backend regression suite plus new ad, authorization, submission-flow, and qu
 The original V4 coverage migration and V6 admin-workflow migration have been restored with checksums matching the existing local Flyway history. Favourites now uses V8, avoiding the duplicate V6 version. V7/V8 tolerate the corresponding tables and indexes already being present; Hibernate still validates the schema. Do not run Flyway repair or disable validation to hide differing applied migrations.
 
 The existing local feature tables had been created by PostgreSQL role `postgres`, while the backend connects as `root`. The application role needs SELECT, INSERT, UPDATE and DELETE on `admin_approval_emails`, `advertisements`, `advertisement_images`, and `listing_favourites`. These local grants were applied by the owner. On other environments, use the actual application role and database owner; no ownership transfer or superuser application account is required.
+
+## Email slogans and swipe navigation
+
+Email footers now use **All our services. One trusted place.** for general recipients and **Get vouched. Get trusted. Get known.** for lister recipients. Both HTML and plain-text alternatives carry the appropriate slogan. Recipient account type determines branding, including existing-account password reset and verification emails; mentioning a lister in a buyer/admin message does not change the recipient's slogan.
+
+The home advertisement carousel supports touch swiping, mouse dragging, and keyboard left/right navigation without arrow buttons. It automatically rotates ads every 20 seconds, pauses during mouse hover or keyboard focus and when the browser tab is hidden, and respects reduced-motion preferences. Extra photos within an ad can also be swiped. Long descriptions remain expandable and the card height follows the visible content. No additional environment variables or database migrations are required for these changes.

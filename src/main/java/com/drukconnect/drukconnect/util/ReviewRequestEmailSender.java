@@ -26,7 +26,7 @@ public class ReviewRequestEmailSender {
         if (!enabled) throw new IllegalStateException("Review request email delivery is disabled");
         try {
             var message = mailSender.createMimeMessage();
-            var helper = new BrandedMimeMessageHelper(message, true, "UTF-8");
+            var helper = new BrandedMimeMessageHelper(message, true, "UTF-8", EmailAudience.forUser(buyer));
             helper.setFrom(MailBranding.from(from));
             helper.setTo(buyer.getEmail());
             helper.setSubject("Bhutanese Marketplace: please review " + listing.getListingTitle());

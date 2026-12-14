@@ -24,20 +24,17 @@ public class SmtpEmailOtpSender
     private final JavaMailSender mailSender;
 
     private final AppProperties properties;
+    private final com.drukconnect.drukconnect.repository.authentication.UserRepository users;
 
 
-    public SmtpEmailOtpSender(
-            JavaMailSender mailSender,
-            AppProperties properties
-    ) {
-
-        this.mailSender =
-                mailSender;
-
-        this.properties =
-                properties;
+    public SmtpEmailOtpSender(JavaMailSender mailSender, AppProperties properties) {
+        this(mailSender, properties, null);
     }
-
+    @org.springframework.beans.factory.annotation.Autowired
+    public SmtpEmailOtpSender(JavaMailSender mailSender, AppProperties properties,
+            com.drukconnect.drukconnect.repository.authentication.UserRepository users) {
+        this.mailSender = mailSender; this.properties = properties; this.users = users;
+    }
 
     /*
      * =========================================================
@@ -69,7 +66,8 @@ public class SmtpEmailOtpSender
 
 
         BrandedEmail.sendVerification(mailSender, properties.mail().from(), email, otp,
-                properties.otp().ttl(), properties.vouch().backendUrl());
+                properties.otp().ttl(), properties.vouch().backendUrl(),
+                users == null ? EmailAudience.GENERAL : users.findByEmailIgnoreCase(email).map(EmailAudience::forUser).orElse(EmailAudience.GENERAL));
 
         log.info(
                 "Email OTP successfully submitted to SMTP for [{}]",
