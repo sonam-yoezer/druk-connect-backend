@@ -10,7 +10,7 @@ import java.util.UUID;
 
 @Entity
 @Data
-@Table(name = "users")
+@Table(name = "users", uniqueConstraints = @UniqueConstraint(name="uk_users_phone_access_type",columnNames={"phone_number","access_type"}))
 public class User {
 
     @Id
@@ -26,7 +26,7 @@ public class User {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
-    @Column(name = "phone_number", nullable = false, unique = true, length = 20)
+    @Column(name = "phone_number", nullable = false, length = 20)
     private String phoneNumber;
 
     @Column(name = "password_hash", nullable = false, length = 255)
@@ -73,6 +73,9 @@ public class User {
 
     @Transient
     public String getPublicPhoneNumber() { return showPhoneNumber ? phoneNumber : null; }
+
+    @Column(name = "state", length = 3)
+    private String state;
 
     @Column(name = "bio", length = 1000)
     private String bio;

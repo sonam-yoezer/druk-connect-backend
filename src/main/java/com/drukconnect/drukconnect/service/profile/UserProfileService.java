@@ -33,6 +33,7 @@ public class UserProfileService {
         user.setFirstName(request.firstName().trim()); user.setLastName(request.lastName().trim());
         user.setBio(request.bio() == null ? null : request.bio().trim());
         user.setLocation(request.location() == null ? null : request.location().trim());
+        if (request.state()!=null) user.setState(AustralianStates.require(request.state()));
         users.saveAndFlush(user);
         audit.log("PROFILE_UPDATED", userId, null, null, null, meta, null);
         return response(user);
@@ -88,6 +89,6 @@ public class UserProfileService {
     private ProfileResponse response(User user) {
         return new ProfileResponse(user.getId(), user.getFirstName(), user.getLastName(), user.getEmail(), user.getPhoneNumber(),
                 user.getAccessType(), roles.findRoleCodesByUserId(user.getId()), user.getBio(), user.getLocation(),
-                user.getProfileImageUrl(), user.getEmailVerifiedAt(), user.getPhoneVerifiedAt(), user.isShowEmail(), user.isShowPhoneNumber());
+                user.getProfileImageUrl(), user.getEmailVerifiedAt(), user.getPhoneVerifiedAt(), user.isShowEmail(), user.isShowPhoneNumber(), user.getState());
     }
 }

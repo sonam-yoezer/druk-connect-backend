@@ -60,15 +60,17 @@ public class ListingReviewRequestService {
 
     @Transactional(readOnly = true)
     public ReviewEligibilityResponse eligibility(UUID buyerId, UUID listingId) {
-        requireUser(buyerId, AccessTypeEnum.BUYER);
+        User buyer = requireUser(buyerId, AccessTypeEnum.BUYER);
         Listing listing = activeListing(listingId);
         boolean contacted = contacts.existsByListingIdAndBuyerId(listingId, buyerId);
         boolean invited = invitations.findByListingIdAndBuyerId(listingId, buyerId)
             .map(this::validInvitation).orElse(false);
         boolean reviewed = alreadyReviewed(listingId, buyerId);
-        boolean allowed = !listing.getLister().getId().equals(buyerId) && !reviewed && (contacted || invited || availments.existsByListingIdAndBuyerId(listingId, buyerId));
+        boolean ownAccount = com.drukconnect.drukconnect.common.AccountIdentity.samePerson(listing.getLister(),buyer);
+        boolean allowed = !ownAccount && !reviewed && (contacted || invited || availments.existsByListingIdAndBuyerId(listingId, buyerId));
         return new ReviewEligibilityResponse(listingId, allowed, contacted, invited, reviewed,
-            reviewed ? "You already have a pending or approved review for this listing."
+            ownAccount ? "You cannot review a service offered by another account using your own mobile number."
+            : reviewed ? "You already have a pending or approved review for this listing."
             : allowed ? "You can review this service."
             : "Contact this provider on WhatsApp or receive a review invitation before reviewing.");
     }

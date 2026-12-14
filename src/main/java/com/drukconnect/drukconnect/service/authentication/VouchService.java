@@ -121,6 +121,7 @@ public class VouchService {
                 );
 
         User target = activeUserForVouch(request.targetUserId());
+        com.drukconnect.drukconnect.common.AccountIdentity.assertDifferentForVouch(requester,target);
 
         /*
          * Only LISTER can request vouch.
@@ -420,6 +421,7 @@ public class VouchService {
                 )
         ) {
 
+            com.drukconnect.drukconnect.common.AccountIdentity.assertDifferentForVouch(entity.getRequester(),entity.getTarget());
             vouchAppeals.assertCanReceiveLocked(entity.getRequester().getId());
             UUID buyerUserId =
                     entity.getTarget()
@@ -992,6 +994,7 @@ public class VouchService {
             );
         }
 
+        com.drukconnect.drukconnect.common.AccountIdentity.assertDifferentForVouch(invitation.getRequesterUser(),buyer);
         invitation.setRegisteredUser(
                 buyer
         );
@@ -1104,7 +1107,7 @@ public class VouchService {
          */
         User lister =
                 invitation.getRequesterUser();
-        if (lister != null) vouchAppeals.assertCanReceiveLocked(lister.getId());
+        if (lister != null) {com.drukconnect.drukconnect.common.AccountIdentity.assertDifferentForVouch(lister,buyer);vouchAppeals.assertCanReceiveLocked(lister.getId());}
 
 
         if (

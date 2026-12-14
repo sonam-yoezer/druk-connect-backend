@@ -13,5 +13,6 @@ public record SignupRequest(
         AccessTypeEnum accessType,
         @AssertTrue(message = "Community guidelines must be accepted") boolean communityGuidelinesAccepted,
 
-        String vouchInvitationToken
+        String vouchInvitationToken,
+        @NotBlank @Pattern(regexp="ACT|NSW|NT|QLD|SA|TAS|VIC|WA",message="Choose an Australian state or territory") String state
 ) {}

@@ -201,6 +201,7 @@ public class VouchRecoveryService {
                 );
 
 
+        com.drukconnect.drukconnect.common.AccountIdentity.assertDifferentForVouch(requester,target);
         /*
          * =====================================================
          * SELF VOUCH

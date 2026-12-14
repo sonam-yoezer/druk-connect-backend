@@ -48,6 +48,7 @@ public class BuyerOfferedVouchService {
         User lister = users.findById(listerId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,"LISTER_NOT_FOUND","Lister not found"));
         if (lister.getStatus() != UserStatus.ACTIVE || lister.getAccessType() != AccessTypeEnum.LISTER)
             throw new ApiException(HttpStatus.FORBIDDEN,"ACTIVE_LISTER_REQUIRED","You can only vouch for an active Lister");
+        com.drukconnect.drukconnect.common.AccountIdentity.assertDifferentForVouch(buyer,lister);
         var existing = vouches.findByVoucherUserIdAndVouchedUserId(buyerId,listerId);
         if (existing.isPresent() && existing.get().getStatus() == VouchStatus.ACTIVE) {
             return result(existing.get(),lister,true);

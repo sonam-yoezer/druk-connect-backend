@@ -16,7 +16,10 @@ public final class IdentityNormalizer {
         String compact = raw.trim().replaceAll("[\\s()-]", "");
 
         // Convenience for local Bhutan numbers. Other countries should use E.164, e.g. +614...
-        if (compact.matches("\\d{8}")) compact = "+975" + compact;
+        if (compact.matches("04\\d{8}")) compact = "+61" + compact.substring(1);
+        else if (compact.matches("4\\d{8}")) compact = "+61" + compact;
+        else if (compact.matches("614\\d{8}")) compact = "+" + compact;
+        else if (compact.matches("\\d{8}")) compact = "+975" + compact;
         else if (compact.matches("975\\d{8}")) compact = "+" + compact;
 
         if (!compact.matches("^\\+[1-9]\\d{7,14}$")) {
