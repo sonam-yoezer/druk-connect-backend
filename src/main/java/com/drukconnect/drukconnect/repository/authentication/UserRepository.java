@@ -22,12 +22,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByPhoneNumber(String phoneNumber);
     Optional<User> findByEmailIgnoreCase(String email);
-    Optional<User> findByPhoneNumber(String phoneNumber);
+    List<User> findByPhoneNumber(String phoneNumber);
+    boolean existsByPhoneNumberAndAccessType(String phoneNumber, AccessTypeEnum accessType);
+    boolean existsByPhoneNumberAndAccessTypeAndIdNot(String phoneNumber, AccessTypeEnum accessType, UUID id);
 
     @Query("""
             SELECT u
             FROM User u
             WHERE u.id <> :requesterId
+              AND NOT EXISTS (select owner.id from User owner where owner.id = :requesterId AND owner.phoneNumber = u.phoneNumber)
             AND u.status = :status
             AND u.accessType = :accessType
             AND (

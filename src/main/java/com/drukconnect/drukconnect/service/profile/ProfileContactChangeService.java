@@ -43,7 +43,7 @@ public class ProfileContactChangeService {
         String destination = normalize(request.channel(), request.destination());
         String current = request.channel() == OtpChannel.EMAIL ? user.getEmail() : user.getPhoneNumber();
         if (destination.equalsIgnoreCase(current)) throw error(HttpStatus.BAD_REQUEST, "CONTACT_UNCHANGED", "Enter a different email or phone number.");
-        assertAvailable(request.channel(), destination);
+        assertAvailable(user, request.channel(), destination);
         if ((request.channel() == OtpChannel.EMAIL && !properties.mail().enabled())
                 || (request.channel() == OtpChannel.PHONE && !properties.sms().enabled())) {
             throw error(HttpStatus.SERVICE_UNAVAILABLE, "CONTACT_DELIVERY_DISABLED", "Verification delivery is not configured for this channel.");
@@ -78,7 +78,7 @@ public class ProfileContactChangeService {
             change.setAttempts(change.getAttempts() + 1); changes.saveAndFlush(change);
             throw error(HttpStatus.BAD_REQUEST, "OTP_INVALID", "The verification code is incorrect.");
         }
-        assertAvailable(change.getChannel(), change.getDestination());
+        assertAvailable(user, change.getChannel(), change.getDestination());
         Instant now = Instant.now();
         if (change.getChannel() == OtpChannel.EMAIL) { user.setEmail(change.getDestination()); user.setEmailVerifiedAt(now); }
         else { user.setPhoneNumber(change.getDestination()); user.setPhoneVerifiedAt(now); }
@@ -102,9 +102,9 @@ public class ProfileContactChangeService {
         if (!text.matches("\\+[1-9][0-9]{7,14}")) throw error(HttpStatus.BAD_REQUEST, "INVALID_PHONE", "Use an international phone number, for example +61412345678.");
         return text;
     }
-    private void assertAvailable(OtpChannel channel, String destination) {
-        boolean exists = channel == OtpChannel.EMAIL ? users.existsByEmailIgnoreCase(destination) : users.existsByPhoneNumber(destination);
-        if (exists) throw error(HttpStatus.CONFLICT, "CONTACT_ALREADY_USED", "That contact is already associated with an account.");
+    private void assertAvailable(User user, OtpChannel channel, String destination) {
+        boolean exists = channel == OtpChannel.EMAIL ? users.existsByEmailIgnoreCase(destination) : users.existsByPhoneNumberAndAccessTypeAndIdNot(destination, user.getAccessType(), user.getId());
+        if (exists) throw error(HttpStatus.CONFLICT, channel == OtpChannel.PHONE ? "PHONE_ACCESS_TYPE_EXISTS" : "CONTACT_ALREADY_USED", channel == OtpChannel.PHONE ? "An account of this type already uses this mobile number. Choose another number or sign in to that account." : "That email address is already associated with an account.");
     }
     private String hash(UUID userId, OtpChannel channel, String destination, String otp) {
         try {

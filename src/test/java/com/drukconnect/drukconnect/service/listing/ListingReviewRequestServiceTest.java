@@ -46,7 +46,7 @@ class ListingReviewRequestServiceTest {
     User user(AccessTypeEnum type) {
         User user = new User(); user.setId(UUID.randomUUID()); user.setStatus(UserStatus.ACTIVE);
         user.setAccessType(type); user.setFirstName("Sonam"); user.setLastName("Dorji");
-        user.setEmail("test@example.com"); user.setPhoneNumber("+61412345678"); return user;
+        user.setEmail("test@example.com"); user.setPhoneNumber(type == AccessTypeEnum.BUYER ? "+61412345678" : "+61487654321"); return user;
     }
     void readSetup() {
         when(users.findById(buyer.getId())).thenReturn(Optional.of(buyer));
@@ -135,4 +135,10 @@ class ListingReviewRequestServiceTest {
             assertEquals(buyer.getId(), result.buyers().getFirst().userId());
         }
     }
+ @Test void aBuyerAccountCannotReviewItsOwnListerAccountWithTheSamePhone() {
+  readSetup();lister.setPhoneNumber(buyer.getPhoneNumber());
+  when(contacts.existsByListingIdAndBuyerId(listing.getId(),buyer.getId())).thenReturn(true);
+  assertFalse(service.eligibility(buyer.getId(),listing.getId()).canReview());
+ }
+
 }

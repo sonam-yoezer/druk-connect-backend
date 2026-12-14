@@ -180,6 +180,11 @@ public class GlobalExceptionHandler {
                 getRootCauseMessage(ex);
 
 
+        if (cause != null && cause.toLowerCase(java.util.Locale.ROOT).contains("uk_users_phone_access_type")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(HttpStatus.CONFLICT,
+                "PHONE_ACCESS_TYPE_EXISTS", "An account of this type already exists with this mobile number. Sign in or choose the other account type.", request.getRequestURI(), null));
+        }
+
         log.error(
                 "DATABASE ERROR on {}: {}",
                 request.getRequestURI(),

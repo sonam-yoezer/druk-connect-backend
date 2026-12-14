@@ -36,7 +36,7 @@ public class ListingServiceAvailmentService {
             throw error(HttpStatus.FORBIDDEN,"LISTING_OWNER_REQUIRED","Only the listing owner can mark this service as availed");
         if (listing.getStatus()!=ListingStatus.ACTIVE) throw error(HttpStatus.CONFLICT,"LISTING_NOT_ACTIVE","Only an active listing can be marked as availed");
         User buyer=activeUser(buyerId);
-        if (buyer.getAccessType()!=AccessTypeEnum.BUYER || buyerId.equals(listerId))
+        if (buyer.getAccessType()!=AccessTypeEnum.BUYER || com.drukconnect.drukconnect.common.AccountIdentity.samePerson(buyer,lister))
             throw error(HttpStatus.FORBIDDEN,"BUYER_REQUIRED","Select an active Buyer account");
         var existing=availments.findByListingIdAndBuyerId(listingId,buyerId);
         if (existing.isPresent()) return response(existing.get(),"This service is already marked as availed for this Buyer.");

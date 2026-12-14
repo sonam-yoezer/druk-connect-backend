@@ -120,15 +120,15 @@ public class AuthService {
          * =========================================================
          */
         if (
-                userRepository.existsByPhoneNumber(
-                        phone
+                userRepository.existsByPhoneNumberAndAccessType(
+                        phone, request.accessType()
                 )
         ) {
 
             throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "PHONE_EXISTS",
-                    "An account already exists with this phone number"
+                    "PHONE_ACCESS_TYPE_EXISTS",
+                    "A " + request.accessType().name().toLowerCase(java.util.Locale.ROOT) + " account already exists with this mobile number. Sign in to that account or choose the other account type."
             );
         }
 
@@ -182,6 +182,7 @@ public class AuthService {
         user.setPhoneNumber(
                 phone
         );
+        user.setState(com.drukconnect.drukconnect.common.AustralianStates.require(request.state()));
 
         user.setPasswordHash(
                 passwordEncoder.encode(
@@ -629,14 +630,10 @@ public class AuthService {
                             rawIdentifier
                     );
 
-            user =
-                    userRepository
-                            .findByPhoneNumber(
-                                    normalized
-                            )
-                            .orElse(
-                                    null
-                            );
+            var accounts = userRepository.findByPhoneNumber(normalized);
+            if (accounts.size() > 1) throw new ApiException(HttpStatus.CONFLICT, "PHONE_LOGIN_AMBIGUOUS",
+                    "This mobile number is linked to Buyer and Lister accounts. Sign in using the email address for the account you want.");
+            user = accounts.isEmpty() ? null : accounts.getFirst();
         }
 
 
