@@ -174,7 +174,7 @@ public class AdminUserDirectoryService {
                 Object[].class)
             .getResultList();
     Map<String, long[]> counts = new LinkedHashMap<>();
-    for (String state : List.of("ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", "UNKNOWN"))
+    for (String state : List.of("OUTSIDE", "ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", "UNKNOWN"))
       counts.put(state, new long[3]);
     for (var r : rows) {
       var c = counts.get(r[0] == null ? "UNKNOWN" : r[0].toString());

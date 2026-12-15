@@ -74,7 +74,7 @@ public class User {
     @Transient
     public String getPublicPhoneNumber() { return showPhoneNumber ? phoneNumber : null; }
 
-    @Column(name = "state", length = 3)
+    @Column(name = "state", length = 10)
     private String state;
 
     @Column(name = "bio", length = 1000)
