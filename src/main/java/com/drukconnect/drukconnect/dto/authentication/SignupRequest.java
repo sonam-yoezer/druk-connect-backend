@@ -7,7 +7,8 @@ public record SignupRequest(
         @NotBlank @Size(max = 100) String firstName,
         @NotBlank @Size(max = 100) String lastName,
         @NotBlank @Email @Size(max = 254) String email,
-        @NotBlank @Size(max = 20) String phoneNumber,
+        // Optional for BUYER accounts, mandatory for LISTER accounts (enforced in AuthService.signup).
+        @Size(max = 20) String phoneNumber,
         @NotBlank @Size(min = 10, max = 72) String password,
         @NotNull
         AccessTypeEnum accessType,
