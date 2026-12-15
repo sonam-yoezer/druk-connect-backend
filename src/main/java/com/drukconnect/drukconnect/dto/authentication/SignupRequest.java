@@ -15,5 +15,5 @@ public record SignupRequest(
         @AssertTrue(message = "Community guidelines must be accepted") boolean communityGuidelinesAccepted,
 
         String vouchInvitationToken,
-        @NotBlank @Pattern(regexp="ACT|NSW|NT|QLD|SA|TAS|VIC|WA",message="Choose an Australian state or territory") String state
+        @NotBlank @Pattern(regexp="ACT|NSW|NT|QLD|SA|TAS|VIC|WA|OUTSIDE",message="Choose an Australian state or territory, or Outside Australia") String state
 ) {}
