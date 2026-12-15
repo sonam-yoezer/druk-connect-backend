@@ -91,10 +91,29 @@ public class AuthService {
                         request.email()
                 );
 
+        boolean phoneProvided =
+                request.phoneNumber() != null
+                        && !request.phoneNumber().isBlank();
+
+        /*
+         * Phone number: mandatory for LISTER accounts,
+         * optional for BUYER accounts.
+         */
+        if (!phoneProvided
+                && request.accessType() == AccessTypeEnum.LISTER) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "PHONE_REQUIRED",
+                    "A mobile number is required for Lister accounts"
+            );
+        }
+
         String phone =
-                IdentityNormalizer.phone(
-                        request.phoneNumber()
-                );
+                phoneProvided
+                        ? IdentityNormalizer.phone(
+                                request.phoneNumber()
+                        )
+                        : null;
 
         /*
          * =========================================================
@@ -120,7 +139,9 @@ public class AuthService {
          * =========================================================
          */
         if (
-                userRepository.existsByPhoneNumberAndAccessType(
+                phone != null
+                        &&
+                        userRepository.existsByPhoneNumberAndAccessType(
                         phone, request.accessType()
                 )
         ) {
