@@ -18,4 +18,6 @@ public interface OtpVerificationRepository extends JpaRepository<OtpVerification
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<OtpVerification> findTopByUserIdAndChannelAndPurposeAndVerifiedAtIsNullAndInvalidatedAtIsNullOrderByCreatedAtDesc(
             UUID userId, OtpChannel channel, OtpPurpose purpose);
+
+    long countByUserIdAndChannelAndCreatedAtAfter(UUID userId, OtpChannel channel, java.time.Instant since);
 }

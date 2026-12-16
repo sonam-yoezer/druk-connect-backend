@@ -342,6 +342,10 @@ public class AuthService {
                 properties
                         .auth()
                         .sendPhoneOtp()
+
+                        &&
+
+                        phone != null
         ) {
 
             otpService.sendSignupOtp(
@@ -378,16 +382,17 @@ public class AuthService {
                 user.getStatus()
                         .name(),
 
-                properties
-                        .auth()
-                        .requirePhoneOtp(),
+                otpService.isPhoneVerificationRequired(user),
 
                 properties
                         .auth()
                         .requireEmailOtp(),
 
-                "Account created successfully. "
-                        + "Please verify the OTP sent to your email address."
+                otpService.isPhoneVerificationRequired(user)
+                        ? "Account created successfully. "
+                                + "Please verify the codes sent to your email address and on WhatsApp."
+                        : "Account created successfully. "
+                                + "Please verify the OTP sent to your email address."
         );
     }
 
@@ -765,6 +770,47 @@ public class AuthService {
                             user.getId(),
                             "email",
                             user.getEmail()
+                    )
+            );
+        }
+
+
+        /*
+         * =========================================================
+         * MOBILE NUMBER NOT VERIFIED (WhatsApp code)
+         * =========================================================
+         */
+        if (
+                otpService.isPhoneVerificationRequired(user)
+
+                        &&
+
+                        user.getPhoneVerifiedAt()
+                                == null
+
+                        &&
+
+                        user.getStatus()
+                                == UserStatus.PENDING_VERIFICATION
+        ) {
+
+            throw loginBlocked(
+
+                    user,
+
+                    normalized,
+
+                    meta,
+
+                    "PHONE_NOT_VERIFIED",
+
+                    "Verify your mobile number before logging in",
+
+                    Map.of(
+                            "userId",
+                            user.getId(),
+                            "phone",
+                            user.getPhoneNumber()
                     )
             );
         }

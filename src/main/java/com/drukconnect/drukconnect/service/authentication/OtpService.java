@@ -33,6 +33,9 @@ public class OtpService {
     private final AppProperties properties;
     private final AuditService auditService;
     private final SecureRandom secureRandom = new SecureRandom();
+
+    /** Codes per account and channel per hour: protects the WhatsApp sending number from being flagged. */
+    private static final int MAX_SENDS_PER_HOUR = 5;
     private final byte[] hmacKey;
 
     public OtpService(OtpVerificationRepository otpRepository,
@@ -65,6 +68,28 @@ public class OtpService {
                         : user.getEmail();
 
         Instant now = Instant.now();
+
+        if (destination == null || destination.isBlank()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    channel == OtpChannel.PHONE ? "PHONE_NOT_SET" : "EMAIL_NOT_SET",
+                    channel == OtpChannel.PHONE
+                            ? "This account has no mobile number to verify"
+                            : "This account has no email address to verify"
+            );
+        }
+
+        if (
+                otpRepository.countByUserIdAndChannelAndCreatedAtAfter(
+                        user.getId(), channel, now.minus(java.time.Duration.ofHours(1))
+                ) >= MAX_SENDS_PER_HOUR
+        ) {
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "OTP_HOURLY_LIMIT",
+                    "Too many codes requested. Please try again in an hour."
+            );
+        }
 
 
         /*
@@ -459,7 +484,7 @@ public class OtpService {
          * Then both phone and email will be required automatically.
          */
         boolean phoneSatisfied =
-                !properties.auth().requirePhoneOtp()
+                !isPhoneVerificationRequired(user)
                         || user.getPhoneVerifiedAt() != null;
 
         boolean emailSatisfied =
@@ -487,6 +512,16 @@ public class OtpService {
                 user.getEmailVerifiedAt() != null,
                 user.getStatus() == UserStatus.ACTIVE
         );
+    }
+
+    /**
+     * The mobile number must be verified only when phone verification is switched on
+     * AND the account has a number (buyers may sign up without one).
+     */
+    public boolean isPhoneVerificationRequired(User user) {
+        return properties.auth().requirePhoneOtp()
+                && user.getPhoneNumber() != null
+                && !user.getPhoneNumber().isBlank();
     }
 
     private String generateOtp() {

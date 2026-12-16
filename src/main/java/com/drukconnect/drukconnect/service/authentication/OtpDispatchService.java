@@ -35,10 +35,20 @@ public class OtpDispatchService {
                     sender.getClass().getSimpleName()
             );
 
-            senders.put(
-                    sender.channel(),
-                    sender
-            );
+            OtpSender previous =
+                    senders.put(
+                            sender.channel(),
+                            sender
+                    );
+
+            if (previous != null) {
+                throw new IllegalStateException(
+                        "Two OTP senders for channel " + sender.channel() + ": "
+                                + previous.getClass().getSimpleName() + " and "
+                                + sender.getClass().getSimpleName()
+                                + ". Turn one off (app.sms.enabled / app.whatsapp.enabled)."
+                );
+            }
         }
     }
 
