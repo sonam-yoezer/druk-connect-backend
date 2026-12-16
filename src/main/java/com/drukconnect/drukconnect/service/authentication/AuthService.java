@@ -337,7 +337,14 @@ public class AuthService {
          * =========================================================
          * PHONE OTP
          * =========================================================
+         * When an email code is sent too, the WhatsApp code waits: the app asks for it
+         * (resend-otp, channel PHONE) once the email is confirmed. Sending both at once
+         * shows the WhatsApp code first, and it can expire before the person reaches it.
          */
+        boolean emailCodeFirst =
+                properties.auth().sendEmailOtp()
+                        && properties.auth().requireEmailOtp();
+
         if (
                 properties
                         .auth()
@@ -346,6 +353,10 @@ public class AuthService {
                         &&
 
                         phone != null
+
+                        &&
+
+                        !emailCodeFirst
         ) {
 
             otpService.sendSignupOtp(
@@ -390,7 +401,7 @@ public class AuthService {
 
                 otpService.isPhoneVerificationRequired(user)
                         ? "Account created successfully. "
-                                + "Please verify the codes sent to your email address and on WhatsApp."
+                                + "Please verify the code sent to your email address, then your mobile number on WhatsApp."
                         : "Account created successfully. "
                                 + "Please verify the OTP sent to your email address."
         );
